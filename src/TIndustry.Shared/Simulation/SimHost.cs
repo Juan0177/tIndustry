@@ -279,15 +279,14 @@ public sealed class SimHost
         }
 
         // Only a plain belt's line crosses: a junction would cut a stack conveyor's line.
-        if (command.Crossing
-            && factory.Content.FindConveyor(spec.StructureId)?.Kind == LogisticsKind.Belt
-            && factory.BeltCrossingAt(spec.Origin, spec.Direction) == BeltCrossing.Junction)
+        var crosses = command.Crossing && factory.Content.FindConveyor(spec.StructureId)?.Kind == LogisticsKind.Belt;
+        if (crosses && factory.BeltCrossingAt(spec.Origin, spec.Direction) == BeltCrossing.Junction)
         {
             return ApplyAutoJunction(command.PlayerId, spec.Origin, spec.Direction);
         }
 
-        // A dragged line goes on through a junction: it already crosses, as the auto-junction would have made it.
-        if (command.Crossing
+        // A dragged belt line goes on through a junction: it already crosses, as the auto-junction would have made it.
+        if (crosses
             && factory.Belts.TryGet(spec.Origin, out var crossed)
             && crossed.Kind == LogisticsKind.Junction
             && factory.BeltOverBeltAt(spec.Origin, spec.Direction, spec.StructureId) != BeltOverBelt.None)

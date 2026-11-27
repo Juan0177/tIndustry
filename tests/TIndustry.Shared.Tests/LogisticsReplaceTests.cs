@@ -484,6 +484,25 @@ public sealed class LogisticsReplaceTests
         Assert.Equal(LogisticsKind.Belt, factory.Belts.Cells[Cell].Kind);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStackConveyorCrossingAJunctionReplacesIt(bool instantBuild)
+    {
+        // Only a plain belt's line keeps a junction it goes through: a stack conveyor never crosses (the line never
+        // marks its cells as crossings, but a command may), so it follows the normal replace rule.
+        var (factory, host, refusals) = NewHost(instantBuild);
+        Put(factory, "junction");
+
+        host.Submit(new PlaceBelt(Player, Cell, Direction.East, Stack, Crossing: true));
+        host.AdvanceTicks(1);
+        RunUntil(host, () => Idle(factory));
+
+        Assert.Empty(refusals);
+        Assert.Equal(LogisticsKind.Stack, factory.Belts.Cells[Cell].Kind);
+        Assert.Equal(Stack, factory.Belts.Cells[Cell].Definition.Id);
+    }
+
     [Fact]
     public void AReplacementSiteSavedHalfwayLoadsWithTheOldBlocksStateAndCancelsBackToIt()
     {

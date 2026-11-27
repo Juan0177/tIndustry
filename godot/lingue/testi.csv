@@ -142,6 +142,7 @@ percorso.costo,Costo: {0},Cost: {0}
 percorso.gratis,Nessun costo,No cost
 percorso.niente,Niente da sostituire,Nothing to replace
 percorso.sostituisci.suggerimento,Sostituisce {0} celle del percorso con {1},Replaces {0} cells of the path with {1}
+percorso.sostituisci.suggerimento.uno,Sostituisce 1 cella del percorso con {0},Replaces 1 cell of the path with {0}
 struttura.conveyor-basic.suggerimento,Nastro T1 · flusso unidirezionale · R/rotella,Belt T1 · one-way flow · R/wheel
 struttura.conveyor-fast.suggerimento,Nastro T2 · più veloce · sblocca in Ricerca,Belt T2 · faster · unlock in Research
 struttura.conveyor-express.suggerimento,Nastro T3 · max velocità · sblocca in Ricerca,Belt T3 · top speed · unlock in Research

@@ -452,7 +452,7 @@ public partial class World
 
             var spec = GhostSpec(command);
             var valid = placement.Refusal is null;
-            var replace = valid && _view.ReplacedBy(spec).Count > 0;
+            var replace = valid && !KeepsJunction(command) && _view.ReplacedBy(spec).Count > 0;
             var rect = new Rect2(placement.Cell.X * TileSize, placement.Cell.Y * TileSize, size * TileSize, size * TileSize);
             PlacementPreview.Draw(canvas, spec.StructureId, rect, placement.Direction, turnSprite: spec.Kind is null,
                 arrow: PlacementPreview.HasDirection(spec.Kind), valid, replace: replace);
@@ -487,14 +487,33 @@ public partial class World
         }
     }
 
-    /// <summary>What a line command builds: a crossing shows the junction when the simulation would make one.</summary>
+    /// <summary>
+    /// What a line command builds: a plain belt's crossing shows the junction when the simulation would make one, or the
+    /// junction it goes through and keeps (<see cref="KeepsJunction"/>).
+    /// </summary>
     private BuildSpec GhostSpec(SimCommand command) => command switch
     {
-        PlaceBelt { Crossing: true } crossing when _view!.BeltCrossingAt(crossing.Position, crossing.Direction) == BeltCrossing.Junction
+        PlaceBelt crossing when KeepsJunction(crossing)
+            || (CrossesAsBelt(crossing) && _view!.BeltCrossingAt(crossing.Position, crossing.Direction) == BeltCrossing.Junction)
             => BuildSpec.FromCommand(new PlaceBuilding(LocalPlayer, BuildingKind.Junction, crossing.Position, crossing.Direction)),
         PlaceBelt belt => BuildSpec.FromCommand(belt),
         _ => BuildSpec.FromCommand((PlaceBuilding)command)
     };
+
+    /// <summary>A dragged line of plain belts crosses; a stack conveyor never does (as in <c>SimHost.ApplyPlaceBelt</c>).</summary>
+    private bool CrossesAsBelt(PlaceBelt command) =>
+        command.Crossing && _view!.Content.FindConveyor(command.ConveyorId)?.Kind == LogisticsKind.Belt;
+
+    /// <summary>
+    /// The crossing goes on through the junction already on its cell and leaves it there (<c>SimHost.ApplyPlaceBelt</c>):
+    /// nothing is replaced, so the ghost draws the kept junction with no replacement outline.
+    /// </summary>
+    private bool KeepsJunction(SimCommand command) =>
+        command is PlaceBelt belt
+        && CrossesAsBelt(belt)
+        && _view!.Belts.TryGetValue(belt.Position, out var under)
+        && under.Kind == LogisticsKind.Junction
+        && _view.BeltOverBeltAt(belt.Position, belt.Direction, belt.ConveyorId) != BeltOverBelt.None;
 
     /// <summary>Building kind the tool places (null for belts and the cursor).</summary>
     private static BuildingKind? KindOf(BuildTool tool) => tool switch

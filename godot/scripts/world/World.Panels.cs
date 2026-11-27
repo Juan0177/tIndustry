@@ -101,6 +101,10 @@ public partial class World
         return true;
     }
 
+    /// <summary>True when the filter card is open on the block with a filter covering <paramref name="cell"/>.</summary>
+    private bool FilterPanelOpenOn(GridPosition cell) =>
+        _filterPanel is { IsOpen: true, Tile: { } tile } && TryGetFilterBlock(cell, out var anchor, out _, out _) && anchor == tile;
+
     /// <summary>Side in cells of the block with a filter on <paramref name="anchor"/> (the market screen is 2×2).</summary>
     private int FilterBlockSize(GridPosition anchor) =>
         _view?.MarketScreen is { } screen && screen.Position == anchor ? MarketScreen.Size : 1;
@@ -178,7 +182,10 @@ public partial class World
     }
 
     // What the belt path card's buttons were made from (the belts of its cells, the unlocked belts): rebuilt on a change.
-    private string _beltPathKey = "";
+    // What the belt path card's options were built from: each cell's conveyor and whether each conveyor is unlocked
+    // (in the content's order). Compared every frame with plain loops, so the options are rebuilt only when they change.
+    private ConveyorDefinition?[] _beltPathDefinitions = [];
+    private bool[] _beltPathUnlocked = [];
 
     /// <summary>The cells a path is made of: belts of any tier and stack conveyors, nothing else (<see cref="BeltPath"/>).</summary>
     private static bool IsPathBelt(BeltGridCell cell) => cell.Kind is LogisticsKind.Belt or LogisticsKind.Stack;
@@ -203,7 +210,7 @@ public partial class World
 
         _filterPanel?.Close(); // one card at a time
         _selectedNode = null;
-        _beltPathKey = BeltPathKey(cells);
+        BeltPathInputsChanged(cells);
         _beltPathPanel.Open(cell, cells, BeltPathOptions(cells), _view.Content);
         SyncBeltPathPanel();
         return true;
@@ -251,16 +258,52 @@ public partial class World
         return options;
     }
 
-    private string BeltPathKey(IReadOnlyList<GridPosition> cells)
+    /// <summary>
+    /// True when the path's conveyors or the unlocked conveyors differ from the last call (the first call on a new path
+    /// too); the call remembers them. No allocation unless the path's length or the content changes.
+    /// </summary>
+    private bool BeltPathInputsChanged(IReadOnlyList<GridPosition> cells)
     {
         if (_view is null)
         {
-            return "";
+            return false;
         }
 
-        var belts = cells.Select(c => _view.Belts.TryGetValue(c, out var belt) ? belt.Definition.Id : "");
-        var unlocked = _view.Content.Conveyors.Where(c => _view.IsStructureUnlocked(c.Id)).Select(c => c.Id);
-        return string.Join(",", belts) + "|" + string.Join(",", unlocked);
+        var changed = false;
+        if (_beltPathDefinitions.Length != cells.Count)
+        {
+            _beltPathDefinitions = new ConveyorDefinition?[cells.Count];
+            changed = true;
+        }
+
+        for (var i = 0; i < cells.Count; i++)
+        {
+            var definition = _view.Belts.TryGetValue(cells[i], out var belt) ? belt.Definition : null;
+            if (!ReferenceEquals(definition, _beltPathDefinitions[i]))
+            {
+                _beltPathDefinitions[i] = definition;
+                changed = true;
+            }
+        }
+
+        var conveyors = _view.Content.Conveyors;
+        if (_beltPathUnlocked.Length != conveyors.Count)
+        {
+            _beltPathUnlocked = new bool[conveyors.Count];
+            changed = true;
+        }
+
+        for (var i = 0; i < conveyors.Count; i++)
+        {
+            var unlocked = _view.IsStructureUnlocked(conveyors[i].Id);
+            if (unlocked != _beltPathUnlocked[i])
+            {
+                _beltPathUnlocked[i] = unlocked;
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     /// <summary>
@@ -305,10 +348,8 @@ public partial class World
             return;
         }
 
-        var key = BeltPathKey(cells);
-        if (key != _beltPathKey)
+        if (BeltPathInputsChanged(cells))
         {
-            _beltPathKey = key;
             _beltPathPanel.SetOptions(BeltPathOptions(cells));
         }
 

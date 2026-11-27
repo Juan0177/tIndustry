@@ -453,6 +453,14 @@ public partial class World
                             return;
                         }
 
+                        // The second click of a double click on a block whose filter card the first click opened
+                        // leaves the card open (as a click it would close it again).
+                        if (mouse.DoubleClick && FilterPanelOpenOn(cell))
+                        {
+                            GetViewport().SetInputAsHandled();
+                            return;
+                        }
+
                         // No block selected: held on a free deposit the drone mines it, else a click selects on release.
                         BeginWorldClick(cell, mouse.Position);
                         GetViewport().SetInputAsHandled();

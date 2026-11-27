@@ -138,7 +138,9 @@ public partial class BeltPathPanel : PanelContainer
             Disabled = disabled,
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             ThemeTypeVariation = UiTheme.PulsanteRiga,
-            TooltipText = disabled ? "" : Testi.F("percorso.sostituisci.suggerimento", option.Cells, name)
+            TooltipText = disabled ? ""
+                : option.Cells == 1 ? Testi.F("percorso.sostituisci.suggerimento.uno", name)
+                : Testi.F("percorso.sostituisci.suggerimento", option.Cells, name)
         };
 
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, ThemeTypeVariation = UiTheme.RigaLarga };

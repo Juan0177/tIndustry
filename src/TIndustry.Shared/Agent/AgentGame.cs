@@ -1353,7 +1353,9 @@ public sealed class AgentGame : IDisposable
         foreach (var command in commands)
         {
             var spec = command is PlaceBelt belt ? BuildSpec.FromCommand(belt) : BuildSpec.FromCommand((PlaceBuilding)command);
+            // Only a plain belt crosses (SimHost.ApplyPlaceBelt): a stack conveyor replaces the junction.
             var crossing = command is PlaceBelt { Crossing: true }
+                && View.Content.FindConveyor(spec.StructureId)?.Kind == LogisticsKind.Belt
                 && (View.BeltCrossingAt(spec.Origin, spec.Direction) == BeltCrossing.Junction
                     || (View.Belts.TryGetValue(spec.Origin, out var under) && under.Kind == LogisticsKind.Junction));
             if (crossing || View.ReplacedBy(spec) is not { Count: > 0 } old)

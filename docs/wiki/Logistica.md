@@ -60,7 +60,7 @@ Annullare il cantiere col destro rimette il blocco vecchio com'era, con oggetti,
 
 Senza un blocco in mano, un **doppio clic** su un nastro (anche rinforzato o a pacchi) seleziona tutto il suo **percorso** e lo evidenzia:
 
-- in avanti segue la direzione finché la cella dopo è un nastro;
+- in avanti segue la direzione finché la cella dopo è un nastro, anche quando entra di lato in un'altra linea: un doppio clic su un ramo laterale prende anche la linea principale a valle dell'unione;
 - all'indietro risale finché **un solo** nastro porta nella cella (dove due linee si uniscono si ferma);
 - incroci, router, selezionatori, gate, ponti, edifici e CORE fermano il percorso e non vengono presi; un anello si prende una volta sola.
 
