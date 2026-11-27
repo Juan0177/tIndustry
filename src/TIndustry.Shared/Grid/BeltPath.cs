@@ -3,7 +3,7 @@ namespace TIndustry.Shared;
 /// <summary>
 /// The run of belts a belt belongs to, from its first cell to its last: only belt cells (<see cref="LogisticsKind.Belt"/>
 /// and <see cref="LogisticsKind.Stack"/>), never junctions, routers, sorters, gates or bridges. Forward it follows the
-/// flow while the next cell is a belt; backward it follows the single belt that feeds a cell and stops where several do.
+/// flow while the next cell is a belt, but stops where it joins from the side a cell another belt feeds too; backward it follows the single belt that feeds a cell and stops where several do.
 /// Each cell is listed once, so a loop terminates.
 /// </summary>
 public static class BeltPath
@@ -55,7 +55,7 @@ public static class BeltPath
         while (true)
         {
             var next = belts[current].OutputPosition;
-            if (!IsBelt(belts, next) || !visited.Add(next))
+            if (!IsBelt(belts, next) || JoinsFromTheSide(belts, current, next) || !visited.Add(next))
             {
                 break;
             }
@@ -65,6 +65,30 @@ public static class BeltPath
         }
 
         return path;
+    }
+
+    /// <summary>
+    /// True when <paramref name="from"/> feeds <paramref name="next"/> from the side while another belt feeds it too: a
+    /// branch joining a line, whose cells ahead belong to that line, not to the branch.
+    /// </summary>
+    private static bool JoinsFromTheSide(
+        IReadOnlyDictionary<GridPosition, BeltGridCell> belts, GridPosition from, GridPosition next)
+    {
+        if (from == next.Step(DirectionMath.Opposite(belts[next].Direction)))
+        {
+            return false;
+        }
+
+        foreach (var dir in DirectionMath.All)
+        {
+            var neighbour = next.Step(dir);
+            if (neighbour != from && IsBelt(belts, neighbour) && belts[neighbour].OutputPosition == next)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsBelt(IReadOnlyDictionary<GridPosition, BeltGridCell> belts, GridPosition position) =>

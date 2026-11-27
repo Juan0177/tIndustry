@@ -91,7 +91,17 @@ public sealed class BeltPathTests
         Assert.Equal(new[] { P(2, 1), P(3, 1) }, Walk(grid, P(3, 1)));
         Assert.Equal(new[] { P(2, 1), P(3, 1) }, Walk(grid, P(2, 1)));
         Assert.Equal(new[] { P(0, 1), P(1, 1), P(2, 1), P(3, 1) }, Walk(grid, P(1, 1)));
-        Assert.Equal(new[] { P(2, 0), P(2, 1), P(3, 1) }, Walk(grid, P(2, 0)));
+        // A branch joining a line from the side ends where it joins: the line ahead is not the branch's.
+        Assert.Equal(new[] { P(2, 0) }, Walk(grid, P(2, 0)));
+    }
+
+    [Fact]
+    public void A_lone_belt_turning_into_a_line_from_the_side_goes_on_along_it()
+    {
+        var grid = new BeltGrid();
+        Put(grid, P(0, 0), Direction.South, "conveyor-basic");
+        Belts(grid, Direction.East, "conveyor-basic", P(0, 1), P(1, 1));
+        Assert.Equal(new[] { P(0, 0), P(0, 1), P(1, 1) }, Walk(grid, P(0, 0)));
     }
 
     [Fact]

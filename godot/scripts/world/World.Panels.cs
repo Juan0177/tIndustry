@@ -181,7 +181,6 @@ public partial class World
         _beltPathPanel.ReplaceChosen += ReplaceBeltPath;
     }
 
-    // What the belt path card's buttons were made from (the belts of its cells, the unlocked belts): rebuilt on a change.
     // What the belt path card's options were built from: each cell's conveyor and whether each conveyor is unlocked
     // (in the content's order). Compared every frame with plain loops, so the options are rebuilt only when they change.
     private ConveyorDefinition?[] _beltPathDefinitions = [];

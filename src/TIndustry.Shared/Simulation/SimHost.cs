@@ -320,6 +320,11 @@ public sealed class SimHost
         outcome = null;
         switch (factory.BeltOverBeltAt(spec.Origin, spec.Direction, spec.StructureId))
         {
+            // The same machine asked with another recipe is no "nothing to do": it goes on to the usual Occupied refusal.
+            case BeltOverBelt.Same when spec.RecipeId is { } recipe
+                && factory.TryGetSpecAt(spec.Origin, out var under, out _)
+                && !string.Equals(under.RecipeId, recipe, StringComparison.Ordinal):
+                return false;
             case BeltOverBelt.Same:
                 return true;
             case BeltOverBelt.Rotate:

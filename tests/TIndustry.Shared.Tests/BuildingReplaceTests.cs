@@ -331,6 +331,25 @@ public sealed class BuildingReplaceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public void TheSameSmelterWithAnotherRecipeIsOccupied(bool instantBuild)
+    {
+        var (factory, host, refusals) = NewHost(instantBuild);
+        Assert.True(factory.PlaceInstant(Spec(Crafter.SmelterBuildingId, At) with { RecipeId = "smelt-iron" }, charge: false));
+
+        host.Submit(new PlaceBuilding(Player, BuildingKind.Smelter, At, Direction.East, "smelt-iron"));
+        host.AdvanceTicks(1);
+        Assert.Empty(refusals);
+
+        host.Submit(new PlaceBuilding(Player, BuildingKind.Smelter, At, Direction.East, "smelt-lead"));
+        host.AdvanceTicks(1);
+        Assert.Equal(RefusalCode.Occupied, Assert.Single(refusals).Code);
+        Assert.Equal("smelt-iron", Assert.Single(factory.Smelters).Recipe.Id);
+        Assert.Empty(factory.PlansOf(Player));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public void AT1OverAT2OnTitaniumStillNeedsTheAdvancedMiner(bool instantBuild)
     {
         var (factory, host, refusals) = NewHost(instantBuild, DepositKind.Titanium);

@@ -110,6 +110,14 @@ Rinviati:
 - Task 4: la divisione di un anello con una coda; il commento sull'ordine di `feeder!.Value`;
 - Task 5: `ReplacedBy` chiamato per ogni cella del fantasma senza cache; i margini di `Fit` della scheda;
 - l'incrocio automatico fa pagare l'incrocio intero, mentre un incrocio piazzato a mano sopra un nastro è una sostituzione (si pagherà la differenza): da unificare più avanti;
-- `BeltPath`: la camminata in avanti entra in una linea a cui il percorso si unisce di lato (come da specifica; detto nella Wiki).
+- `BeltPath`: la camminata in avanti entra in una linea a cui il percorso si unisce di lato (come da specifica; detto nella Wiki). Cambiato con la revisione della PR, sotto.
 
 Verifiche dopo le correzioni: build Release 0 errori e 0 avvisi (progetto Godot compreso); `TIndustry.Shared.Tests` 1540 superati e 2 saltati; `TIndustry.AgentPlay.Tests` 29 superati e 10 saltati; test del sito 71 OK; `node --test` 25 superati; `controlla_wiki.py` OK; mappa del progetto e barre rigenerate (avanzamento 73%, 64 passi su 88, invariato).
+
+## Revisione della PR
+
+Esito della revisione della PR #299 (2026-11-28), tre rilievi, tutti corretti:
+
+- importante: lo stesso edificio piazzato sopra se stesso con un'altra ricetta (un forno su `smelt-iron`, poi un forno con `smelt-lead`) non faceva nulla e non rifiutava; ora `SimHost.OverLogistics` lo manda al rifiuto «occupato» di prima (test `TheSameSmelterWithAnotherRecipeIsOccupied`, con e senza costruzione istantanea); con la stessa ricetta resta «niente da fare»;
+- `BeltPath`: in avanti il percorso si ferma dove entra di lato in una cella in cui porta anche un altro nastro, così un doppio clic su un ramo non prende la linea principale (test aggiornato e `A_lone_belt_turning_into_a_line_from_the_side_goes_on_along_it`); specifica, Wiki (Logistica) e README del gioco aggiornati;
+- un commento doppio in `World.Panels.cs`.
