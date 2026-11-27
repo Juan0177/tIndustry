@@ -31,7 +31,7 @@ Il Task 4 è stato fatto prima del Task 3 (vedi le decisioni). Il Task 3 è stat
 - **Prima dei task**: un controllo incrociato del piano non ha trovato conflitti (`ConstructSite.Replaced` generalizzato dal Task 2 e riusato dal Task 3 senza un secondo cambio di versione; `BeltPath.Walk` del Task 4 usato dal client del Task 5).
 - **Task 1, 2, 3, 4**: una revisione ciascuno, pulita; solo rilievi minori, rinviati o mandati all'ondata finale di correzioni (sotto).
 - **Revisioni in parallelo**: la revisione del Task 2 in parallelo col Task 4, quella del Task 3 col Task 5, quella del Task 5 con questo Task 6; sempre revisori in sola lettura su file diversi.
-- **Riporti fra task**: dal Task 2 al Task 3 `IsReplaceable` allargato a più blocchi e l'avviso di non riusare `Replaced` dopo `SettleReplacement` (fatto); dal Task 3 al Task 5 `IGameView.ReplacedBy` per il fantasma (fatto); dal Task 5 all'ondata finale il doppio clic su un selezionatore, che apre il filtro e lo richiude subito (in correzione).
+- **Riporti fra task**: dal Task 2 al Task 3 `IsReplaceable` allargato a più blocchi e l'avviso di non riusare `Replaced` dopo `SettleReplacement` (fatto); dal Task 3 al Task 5 `IGameView.ReplacedBy` per il fantasma (fatto); dal Task 5 all'ondata finale il doppio clic su un selezionatore, che apre il filtro e lo richiude subito (corretto nella revisione finale, `7002397`).
 
 ## Decisioni prese in autonomia
 
@@ -60,14 +60,14 @@ Decisione (Task 6): nelle guide la riga del README «`C` cambia il filtro del se
 All'ondata finale di correzioni di questo piano:
 
 - Task 1: il test di simmetria non copre il pezzo di unione da entrambi i lati né l'arco interno della curva; le righe della variante C in `proposte_nastri_stretti.py` (tavola storica) sono quelle vecchie; il docstring di `logistica.py` sulla larghezza della banda.
-- Task 2: in `SimHost` il ramo che tiene l'incrocio non controlla che il blocco piazzato sia un nastro (`PlaceBelt(conveyor-stack, Crossing)` degli agenti sopra un incrocio non fa nulla; lo stesso in `AgentGame`); un `Replaced` malformato al caricamento fa sparire il cantiere senza dirlo; `Replaced: []` letto come cantiere normale; gli oggetti dell'incrocio limitati solo nel totale.
+- Task 2: in `SimHost` il ramo che tiene l'incrocio non controllava che il blocco piazzato fosse un nastro (`PlaceBelt(conveyor-stack, Crossing)` degli agenti sopra un incrocio non faceva nulla; lo stesso in `AgentGame`: corretto nella revisione finale, `7002397`); un `Replaced` malformato al caricamento fa sparire il cantiere senza dirlo; `Replaced: []` letto come cantiere normale; gli oggetti dell'incrocio limitati solo nel totale.
 - Task 3: un `null` dentro `Generator.Fuels` di un salvataggio scritto a mano dà `NullReferenceException` invece di `InvalidDataException`; `IsReplaceableBuilding` non controlla che il minatore vecchio sappia scavare il suo giacimento; `sostituisce` stringa o elenco; il fantasma non deve suggerire un cambio di ricetta (lo stesso edificio la ignora); un rettangolo che tocca una sola cella segna tutti i blocchi vecchi di un cantiere; i contatori `ItemsCrafted` e `FuelConsumed` si perdono a cantiere finito.
-- Task 5: un doppio clic su un selezionatore o un estrattore apre il filtro e il secondo clic lo richiude; il secondo clic di un doppio clic non deve chiuderlo (in correzione).
+- Task 5: un doppio clic su un selezionatore o un estrattore apre il filtro e il secondo clic lo richiude; il secondo clic di un doppio clic non deve chiuderlo (corretto nella revisione finale, `7002397`).
 
 Rinviati oltre il piano:
 
 - Task 4: la divisione di un anello con una coda non è stretta; un commento sull'ordine di `feeder!.Value`; nessun test esplicito di un inizio a monte di una T.
-- Task 5: la scheda segue la cella cliccata, non tutto il percorso, e si chiude quando quella cella esce dallo schermo; le opzioni si ricalcolano solo quando cambiano gli id del percorso o i nastri sbloccati (un piano apparso su una cella non aggiorna conto e costo); `ReplacedBy` chiamato per ogni cella del fantasma a ogni frame, senza cache; gli agenti non hanno uno strumento per il doppio clic (solo un doppio clic vero in `apri_gioco`).
+- Task 5: la scheda segue la cella cliccata, non tutto il percorso, e si chiude quando quella cella esce dallo schermo; le opzioni si ricalcolano solo quando cambiano i nastri del percorso o quelli sbloccati (un piano apparso su una cella non aggiorna conto e costo); `ReplacedBy` chiamato per ogni cella del fantasma a ogni frame, senza cache; gli agenti non hanno uno strumento per il doppio clic (solo un doppio clic vero in `apri_gioco`).
 - `BeltPathPanel.cs.uid` è scritto a mano e i PNG rigenerati dei nastri non hanno `.import` nuovi qui (li fa Godot a casa).
 
 ## Per il PC di casa
@@ -82,7 +82,8 @@ Rinviati oltre il piano:
   4. il Minatore T2 sopra il T1, il trapano a impatto sopra un minatore, la fonderia avanzata sopra il forno, il generatore a combustione sopra il generatore, la batteria grande sopra più batterie (carica sommata nella barra);
   5. il fantasma verde col doppio contorno nelle tre varianti di **Colori**;
   6. il doppio clic su un nastro: percorso evidenziato, scheda con icona, nome e costo per ogni nastro, sostituzione di tutto il percorso con un clic, Esc e clic altrove che la chiudono; alla Scala UI al 150% e al 200%;
-  7. un doppio clic su un selezionatore deve lasciare aperto il filtro (correzione in corso).
+  7. un doppio clic su un selezionatore o un estrattore lascia aperto il filtro (corretto nella revisione finale);
+  8. una linea di nastri trascinata sopra un incrocio: il fantasma mostra l'incrocio senza il doppio contorno verde (corretto nella revisione finale); il suggerimento al singolare «Sostituisce 1 cella» nella scheda del percorso.
 
 ## Verifiche dei task
 
@@ -90,4 +91,25 @@ Ultimo stato riportato dai task: build Release 0 errori e 0 avvisi (progetto God
 
 ## Revisione finale
 
-In corso.
+Esito: **pronto dopo le correzioni**. Un rilievo importante e cinque minori, tutti corretti in un'ondata sola (`7002397`, `fix: correzioni della revisione finale delle sostituzioni`):
+
+- importante: il fantasma di una linea di nastri sopra un incrocio mostrava una sostituzione (verde col doppio contorno) anche se la linea tiene l'incrocio; ora disegna l'incrocio tenuto, senza contorno di sostituzione, come `SimHost` e la risposta `piazza` degli agenti;
+- `SimHost` e `AgentGame`: solo un nastro normale (`LogisticsKind.Belt`) tiene l'incrocio che attraversa; un nastro a pacchi con `Crossing` lo sostituisce con la regola normale (test `AStackConveyorCrossingAJunctionReplacesIt`, con e senza costruzione istantanea);
+- il secondo clic di un doppio clic su un selezionatore, un estrattore o lo schermo di borsa non richiude più il filtro;
+- suggerimento al singolare «Sostituisce 1 cella del percorso con …» (`percorso.sostituisci.suggerimento.uno`, italiano e inglese);
+- README degli agenti: un rettangolo del destro su una sostituzione rimette e segna i blocchi vecchi, logistici o di una famiglia di edifici, non solo «il nastro vecchio»;
+- la scheda del percorso non ricostruisce più a ogni frame una stringa con LINQ: confronta con cicli semplici i nastri del percorso e quelli sbloccati e ricalcola le opzioni solo quando cambiano.
+
+Documenti: STATO.md (il doppio clic sul selezionatore non è più «in corso») e la Wiki (Logistica: un doppio clic su un ramo laterale prende anche la linea principale a valle dell'unione).
+
+Rinviati:
+
+- Task 1: il test di simmetria non copre il pezzo di unione da entrambi i lati né l'arco interno della curva; la tavola storica `proposte_nastri_stretti.py` ha ancora le righe vecchie;
+- Task 2: casi limite dei salvataggi malformati (un `Replaced` malformato fa sparire il cantiere senza dirlo, `Replaced: []` letto come cantiere normale);
+- Task 3: `NullReferenceException` per un `null` in `Generator.Fuels` di un salvataggio scritto a mano; nessun controllo al caricamento che il minatore vecchio sappia scavare il suo giacimento; i contatori `ItemsCrafted` e `FuelConsumed` persi a cantiere finito; il fantasma dello stesso edificio con un'altra ricetta sembra valido ma non fa nulla;
+- Task 4: la divisione di un anello con una coda; il commento sull'ordine di `feeder!.Value`;
+- Task 5: `ReplacedBy` chiamato per ogni cella del fantasma senza cache; i margini di `Fit` della scheda;
+- l'incrocio automatico fa pagare l'incrocio intero, mentre un incrocio piazzato a mano sopra un nastro è una sostituzione (si pagherà la differenza): da unificare più avanti;
+- `BeltPath`: la camminata in avanti entra in una linea a cui il percorso si unisce di lato (come da specifica; detto nella Wiki).
+
+Verifiche dopo le correzioni: build Release 0 errori e 0 avvisi (progetto Godot compreso); `TIndustry.Shared.Tests` 1540 superati e 2 saltati; `TIndustry.AgentPlay.Tests` 29 superati e 10 saltati; test del sito 71 OK; `node --test` 25 superati; `controlla_wiki.py` OK; mappa del progetto e barre rigenerate (avanzamento 73%, 64 passi su 88, invariato).
