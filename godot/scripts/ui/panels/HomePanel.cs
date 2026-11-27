@@ -12,6 +12,12 @@ public partial class HomePanel : Control
     /// <summary>Logo pixels per sprite pixel (at 100% UI scale).</summary>
     private const int LogoScale = 5;
 
+    /// <summary>
+    /// The survey of the test release (a Google Form), opened in the browser by the Home's «Questionario» button; empty
+    /// hides the button.
+    /// </summary>
+    private const string QuestionnaireUrl = "";
+
     private Button? _continuaBtn;
     private Button? _resumeBtn;
     private Label? _hint;
@@ -215,6 +221,13 @@ public partial class HomePanel : Control
         root.AddChild(MakeMenuButton("home.nuova", () => NewGameChosen?.Invoke(), "NuovaPartita"));
         root.AddChild(MakeMenuButton("home.salvataggi", () => SavesChosen?.Invoke(), "Salvataggi"));
         root.AddChild(MakeMenuButton("home.impostazioni", () => SettingsChosen?.Invoke(), "Impostazioni"));
+        if (QuestionnaireUrl.Length > 0)
+        {
+            var survey = MakeMenuButton("home.questionario", () => OS.ShellOpen(QuestionnaireUrl), "Questionario");
+            survey.TooltipText = "home.questionario.suggerimento";
+            root.AddChild(survey);
+        }
+
         root.AddChild(MakeMenuButton("home.esci", () => QuitChosen?.Invoke(), "Esci"));
 
         _hint = new Label

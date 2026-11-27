@@ -156,7 +156,7 @@ Nella sezione **Interfaccia** la **Scala UI** (cursore da 75% a 200%, a passi di
 
 **Lingua** (Italiano / English) cambia subito tutti i testi, anche nei pannelli aperti: nomi dei blocchi e degli oggetti, livelli e obiettivi della campagna, rifiuti ed errori dei salvataggi. Predefinito italiano.
 
-**Home.** Il logo pixel è generato da `tools/art` (`ui/ui-logo`); dietro la Home la mappa scorre piano da sola e non risponde a mouse e tastiera (nei playtest resta ferma). Nella Home e nelle schermate aperte da lì l'HUD della partita è nascosto.
+**Home.** Il logo pixel è generato da `tools/art` (`ui/ui-logo`); il pulsante **Questionario** (prima di **Esci**) apre nel browser il questionario della versione di prova ([domande](../docs/questionario-anteprima.md); il link è `QuestionnaireUrl` in `HomePanel.cs`, vuoto = pulsante nascosto); dietro la Home la mappa scorre piano da sola e non risponde a mouse e tastiera (nei playtest resta ferma). Nella Home e nelle schermate aperte da lì l'HUD della partita è nascosto.
 
 ## Prove automatiche
 

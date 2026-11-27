@@ -353,6 +353,8 @@ home.riprendi,Riprendi,Resume
 home.nuova,Nuova partita,New game
 home.salvataggi,Gestione salvataggi,Manage saves
 home.impostazioni,Impostazioni,Settings
+home.questionario,Questionario,Feedback survey
+home.questionario.suggerimento,Apre nel browser il questionario della versione di prova: grazie se lo compili!,Opens the test version survey in your browser: thanks for filling it in!
 home.esci,Esci,Quit
 home.esci.titolo,Uscire dal gioco?,Quit the game?
 partita.misura.media,Media,Medium
