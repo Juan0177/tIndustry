@@ -33,6 +33,7 @@ public partial class World
         }
 
         _filterPanel?.Close(); // its block belonged to the old game
+        _beltPathPanel?.Close(); // and its belts too
         EndJackpotSequence(aborted: true); // the sequence belonged to the old game too
         _jackpotPending = null;
         _jackpotResultFrom = null;
@@ -393,6 +394,7 @@ public partial class World
 
         _mercato?.Close(); // the scene is in the world: the result stays in the Mercato's status line
         _filterPanel?.Close();
+        _beltPathPanel?.Close();
         CancelDrags();
         _hover = null; // no ghost, tooltip or hover hint over the scene
         GetViewport().GuiReleaseFocus(); // Space must reach the pause, not the «Vendi tutto» button

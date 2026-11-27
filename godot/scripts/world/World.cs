@@ -116,6 +116,7 @@ public partial class World : Node2D
     private ResearchPanel? _research;
     private MercatoPanel? _mercato;
     private FilterPanel? _filterPanel;
+    private BeltPathPanel? _beltPathPanel;
     private CampaignSelectPanel? _campaignSelect;
     private SettingsPanel? _settingsPanel;
     private TutorialPanel? _tutorial;
@@ -191,6 +192,7 @@ public partial class World : Node2D
         EnsureTerrainChunks();
         EnsureHud();
         EnsureFilterPanel();
+        EnsureBeltPathPanel();
         EnsureResearchPanel();
         EnsureMercatoPanel();
         EnsureCampaignSelectPanel();
@@ -345,6 +347,7 @@ public partial class World : Node2D
         SyncTimeOverlays();
         SyncHudVisibility();
         SyncFilterPanel();
+        SyncBeltPathPanel();
         if ((LineDragActive || _draggingRemove || _handMining || _miningHeldOutOfRange is not null) && PanelOpen)
         {
             CancelDrags(); // a panel opened during a drag (from the HUD, a level's end…): nothing is sent

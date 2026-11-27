@@ -353,4 +353,43 @@ public sealed class BeltReplaceTests
         Assert.Equal(Fast, factory.Belts.Cells[Cell].Definition.Id);
         Assert.Equal(Direction.East, factory.Belts.Cells[Cell].Direction);
     }
+
+    /// <summary>
+    /// <see cref="Construction.ReplacementDifference"/> (what the client shows before replacing a belt path) is what the
+    /// replacements take from the Core, summed over the cells; a downgrade costs nothing.
+    /// </summary>
+    [Fact]
+    public void ReplacementDifferenceIsWhatAPathReplacementPays()
+    {
+        const string Armored = "conveyor-armored";
+        var (factory, host, refusals) = NewHost(instantBuild: true, refundPercent: 0);
+        factory.Research.ForceUnlock(Armored);
+        var cells = new[] { (new GridPosition(24, 21), Basic), (new GridPosition(25, 21), Fast), (new GridPosition(26, 21), Basic) };
+        foreach (var (cell, id) in cells)
+        {
+            Assert.True(factory.PlaceInstant(new BuildSpec(id, null, cell, Direction.East), charge: false));
+        }
+
+        var difference = Construction.ReplacementDifference(Content, cells.Select(c => (
+            new BuildSpec(Armored, null, c.Item1, Direction.East),
+            (IReadOnlyList<BuildSpec>)[new BuildSpec(c.Item2, null, c.Item1, Direction.East)])));
+        var before = Stock(factory);
+
+        foreach (var (cell, _) in cells)
+        {
+            host.Submit(new PlaceBelt(Player, cell, Direction.East, Armored));
+        }
+
+        host.AdvanceTicks(1);
+
+        Assert.Empty(refusals);
+        Assert.All(cells, c => Assert.Equal(Armored, factory.Belts.Cells[c.Item1].Definition.Id));
+        Assert.Equal(
+            [new CostEntry("graphite", 3), new CostEntry(Lead, 2), new CostEntry("titanium-ore", 5)],
+            difference);
+        Assert.Equal(before.ToDictionary(kv => kv.Key, kv => kv.Value - Line(difference, kv.Key == "$" ? null : kv.Key)),
+            Stock(factory));
+        Assert.Empty(Construction.ReplacementDifference(Content,
+            [(new BuildSpec(Basic, null, Cell, Direction.East), [new BuildSpec(Armored, null, Cell, Direction.East)])]));
+    }
 }

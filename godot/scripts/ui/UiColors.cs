@@ -195,6 +195,15 @@ public static class UiColors
     /// <summary>Outline, arrow, X and sprite tint of a block preview that is refused.</summary>
     public static Color FantasmaNonValido { get; private set; }
 
+    /// <summary>
+    /// Outline (and arrow) of a block preview that replaces the blocks under it (a belt of another tier, a bigger miner):
+    /// drawn doubled, so the replacement does not rest on colour alone.
+    /// </summary>
+    public static Color FantasmaSostituzione { get; private set; }
+
+    /// <summary>The belt path selected with a double click (its cells outlined while its card is open).</summary>
+    public static Color SelezioneNastro { get; private set; }
+
     /// <summary>Bridge ghost: ends and span where the bridge fits.</summary>
     public static Color PonteEstremi { get; private set; }
 
@@ -278,6 +287,8 @@ public static class UiColors
         SmontaggioArea = Smontaggio with { A = 0.14f };
         FantasmaValido = Accento;
         FantasmaNonValido = Insufficiente;
+        FantasmaSostituzione = Fatto;
+        SelezioneNastro = Accento;
         PonteEstremi = new(0.7f, 0.85f, 1f, 0.55f);
         PonteCampata = new(0.55f, 0.7f, 0.95f, 0.28f);
         PonteRifiutatoEstremi = new(0.9f, 0.25f, 0.2f, 0.55f);
@@ -321,6 +332,9 @@ public static class UiColors
         SmontaggioArea = Smontaggio with { A = 0.16f };
         FantasmaValido = new("56B4E9");
         FantasmaNonValido = Insufficiente;
+        // Okabe–Ito bluish green: apart from the sky blue ghost and the vermillion refusals (and drawn doubled).
+        FantasmaSostituzione = Fatto;
+        SelezioneNastro = Accento;
         PonteEstremi = FantasmaValido with { A = 0.55f };
         PonteCampata = FantasmaValido with { A = 0.28f };
         PonteRifiutatoEstremi = Insufficiente with { A = 0.55f };
@@ -378,6 +392,8 @@ public static class UiColors
         // that keeps them readable on grass, snow or sand. Taking apart reuses the refused red: hatching against X.
         FantasmaValido = new("FFFF00");
         FantasmaNonValido = new("FF0050");
+        FantasmaSostituzione = Fatto;
+        SelezioneNastro = new("FFFFFF");
         Costruzione = FantasmaValido;
         Smontaggio = FantasmaNonValido;
         SmontaggioArea = Smontaggio with { A = 0.22f };

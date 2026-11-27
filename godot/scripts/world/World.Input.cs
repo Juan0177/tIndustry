@@ -308,6 +308,10 @@ public partial class World
                 {
                     _filterPanel.Close(); // Esc first closes the filter card, then drops a node, then goes Home
                 }
+                else if (_beltPathPanel?.IsOpen == true)
+                {
+                    _beltPathPanel.Close(); // the belt path card as the filter card
+                }
                 else if (_selectedNode is not null)
                 {
                     _selectedNode = null; // Esc first drops the selected node, then goes Home
@@ -440,6 +444,15 @@ public partial class World
                 {
                     if (_tool == BuildTool.None)
                     {
+                        // A double click on a belt selects its path (the first click of the two was an ordinary click,
+                        // harmless on a belt: it closed the cards and dropped the selected node). Elsewhere it is a click.
+                        if (mouse.DoubleClick && TryOpenBeltPath(cell))
+                        {
+                            StopHandMining();
+                            GetViewport().SetInputAsHandled();
+                            return;
+                        }
+
                         // No block selected: held on a free deposit the drone mines it, else a click selects on release.
                         BeginWorldClick(cell, mouse.Position);
                         GetViewport().SetInputAsHandled();
@@ -587,6 +600,7 @@ public partial class World
         if (!occupied && refusal is not (RefusalCode.MiningNoDeposit or RefusalCode.MiningCovered))
         {
             _filterPanel?.Close();
+            _beltPathPanel?.Close();
             _selectedNode = null;
             _handMining = true;
             SubmitCommand(new SetMining(LocalPlayer, cell));
@@ -650,6 +664,7 @@ public partial class World
         _miningHeldOutOfRange = null;
         _clickDown = null; // held: mining, not a click
         _filterPanel?.Close();
+        _beltPathPanel?.Close();
         _selectedNode = null;
         _handMining = true;
         SubmitCommand(new SetMining(LocalPlayer, held.Cell));
@@ -677,8 +692,9 @@ public partial class World
     /// laser toggled (<see cref="TogglePowerLink"/>; a refusal is the usual toast), another node out of reach is selected
     /// instead, the node itself or anything else drops the selection. Without one, a click on a node selects it.
     /// A click on a sorter, an inverted sorter, an extractor or the market screen opens its filter card instead
-    /// (Mindustry's configuration; the same block again closes it); a click anywhere else closes the card. The block's information is the hover
-    /// tooltip (sites, power networks).
+    /// (Mindustry's configuration; the same block again closes it); a click anywhere else closes the card. Any click
+    /// closes the belt path card (a double click on a belt opens it, <see cref="TryOpenBeltPath"/>). The block's
+    /// information is the hover tooltip (sites, power networks).
     /// </summary>
     private void OnBlockClick(GridPosition cell)
     {
@@ -686,6 +702,8 @@ public partial class World
         {
             return;
         }
+
+        _beltPathPanel?.Close();
         if (TryGetFilterBlock(cell, out var anchor, out var structureId, out var filter))
         {
             _selectedNode = null;

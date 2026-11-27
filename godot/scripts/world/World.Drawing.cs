@@ -5,8 +5,8 @@ namespace TIndustry.Godot;
 
 /// <summary>
 /// Immediate-mode drawing over the terrain chunks (<see cref="TerrainChunks"/>): grid, map border, deposits; and on
-/// the placement overlay above the world: the placement ghost (<see cref="PlacementPreview"/>), the bridge span and,
-/// while a block is selected, the drone's build range.
+/// the placement overlay above the world: the placement ghost (<see cref="PlacementPreview"/>), the bridge span, the
+/// belt path selected with a double click and, while a block is selected, the drone's build range.
 /// </summary>
 public partial class World
 {
@@ -42,6 +42,11 @@ public partial class World
         if (_view is not null && _tool != BuildTool.None && GameInPlay)
         {
             DrawDroneRange(canvas);
+        }
+
+        if (_view is not null && _beltPathPanel is { IsOpen: true } pathCard)
+        {
+            DrawBeltPathSelection(canvas, pathCard.Cells);
         }
 
         if (_view is not null
@@ -83,6 +88,28 @@ public partial class World
             }
 
             canvas.DrawLine(from, to, UiColors.RaggioDrone with { A = 0.75f }, 3f);
+        }
+    }
+
+    /// <summary>
+    /// The belt path selected with a double click, while its card is open: each cell filled faintly and outlined in
+    /// <see cref="UiColors.SelezioneNastro"/> (over the dark under-stroke in the high-contrast variant).
+    /// </summary>
+    private void DrawBeltPathSelection(CanvasItem canvas, IReadOnlyList<GridPosition> cells)
+    {
+        var colour = UiColors.SelezioneNastro;
+        var under = UiColors.SottoSegno;
+        var width = PlacementPreview.OutlineWidth;
+        foreach (var cell in cells)
+        {
+            var rect = new Rect2(cell.X * TileSize, cell.Y * TileSize, TileSize, TileSize).Grow(-width);
+            canvas.DrawRect(rect, colour with { A = 0.16f });
+            if (under.A > 0f)
+            {
+                canvas.DrawRect(rect, under, filled: false, width: width + 4f);
+            }
+
+            canvas.DrawRect(rect, colour, filled: false, width: width);
         }
     }
 
@@ -405,7 +432,8 @@ public partial class World
 
     /// <summary>
     /// The ghost of the line from the drag's anchor (or of the block under the cursor without a drag): one
-    /// <see cref="PlacementPreview"/> per cell, red where the line foresees a refusal, the bridge's span for a bridge.
+    /// <see cref="PlacementPreview"/> per cell, red where the line foresees a refusal, green over the blocks it would
+    /// replace (<see cref="IGameView.ReplacedBy"/>), the bridge's span for a bridge.
     /// </summary>
     private void DrawGhost(CanvasItem canvas, GridPosition hover)
     {
@@ -424,9 +452,10 @@ public partial class World
 
             var spec = GhostSpec(command);
             var valid = placement.Refusal is null;
+            var replace = valid && _view.ReplacedBy(spec).Count > 0;
             var rect = new Rect2(placement.Cell.X * TileSize, placement.Cell.Y * TileSize, size * TileSize, size * TileSize);
             PlacementPreview.Draw(canvas, spec.StructureId, rect, placement.Direction, turnSprite: spec.Kind is null,
-                arrow: PlacementPreview.HasDirection(spec.Kind), valid);
+                arrow: PlacementPreview.HasDirection(spec.Kind), valid, replace: replace);
             if (BuildSpec.IsBridge(spec.Kind))
             {
                 DrawBridgeGhost(canvas, spec, refused: !valid);

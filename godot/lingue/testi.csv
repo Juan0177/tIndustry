@@ -136,6 +136,12 @@ filtro.nessuno,Nessuno,None
 filtro.nessuno.suggerimento,Toglie il filtro,Clears the filter
 filtro.titolo.schermo,Oggetto seguito · {0},Followed item · {0}
 filtro.nessuno.suggerimento.schermo,Lo schermo non segue nessun oggetto,The screen follows no item
+percorso.titolo,Percorso di nastri · {0} celle,Belt path · {0} cells
+percorso.titolo.uno,Percorso di nastri · 1 cella,Belt path · 1 cell
+percorso.costo,Costo: {0},Cost: {0}
+percorso.gratis,Nessun costo,No cost
+percorso.niente,Niente da sostituire,Nothing to replace
+percorso.sostituisci.suggerimento,Sostituisce {0} celle del percorso con {1},Replaces {0} cells of the path with {1}
 struttura.conveyor-basic.suggerimento,Nastro T1 · flusso unidirezionale · R/rotella,Belt T1 · one-way flow · R/wheel
 struttura.conveyor-fast.suggerimento,Nastro T2 · più veloce · sblocca in Ricerca,Belt T2 · faster · unlock in Research
 struttura.conveyor-express.suggerimento,Nastro T3 · max velocità · sblocca in Ricerca,Belt T3 · top speed · unlock in Research

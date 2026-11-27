@@ -214,6 +214,49 @@ public static class Construction
     }
 
     /// <summary>
+    /// What several replacements pay together, the rule of <see cref="Factory.TryReplaceInstant"/> and of a replacement
+    /// site: for each, the cost of its new block less the credit of the blocks it replaces (<c>new − min(new, old)</c> per
+    /// line, never negative), summed per line over all of them; money first, then items in ordinal id order, lines of 0
+    /// left out. A downgrade pays nothing (what is left of the old cost comes back at the refund rule, not counted here).
+    /// The client shows it before replacing a whole belt path.
+    /// </summary>
+    public static IReadOnlyList<CostEntry> ReplacementDifference(
+        FactoryContent c, IEnumerable<(BuildSpec Spec, IReadOnlyList<BuildSpec> Replaced)> replacements)
+    {
+        ArgumentNullException.ThrowIfNull(c);
+        ArgumentNullException.ThrowIfNull(replacements);
+        var lines = new List<CostEntry>();
+        foreach (var (spec, replaced) in replacements)
+        {
+            var cost = CostOf(c, spec);
+            var credit = Credit(cost, CostOfAll(c, replaced));
+            for (var i = 0; i < cost.Count; i++)
+            {
+                var due = cost[i].Amount - credit[i];
+                if (due <= 0)
+                {
+                    continue;
+                }
+
+                var index = lines.FindIndex(l => string.Equals(l.ItemId, cost[i].ItemId, StringComparison.Ordinal));
+                if (index < 0)
+                {
+                    lines.Add(new CostEntry(cost[i].ItemId, due));
+                }
+                else
+                {
+                    lines[index] = lines[index] with { Amount = lines[index].Amount + due };
+                }
+            }
+        }
+
+        return lines
+            .OrderBy(l => l.ItemId is null ? 0 : 1)
+            .ThenBy(l => l.ItemId ?? "", StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
     /// Turns the building or belt on <paramref name="tile"/> into a deconstruction site: the entity is
     /// removed without refund (its items are lost, as in Mindustry) and the site starts complete
     /// (progress 1, whole cost spent). Throws when nothing is there.

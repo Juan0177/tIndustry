@@ -6,8 +6,8 @@ namespace TIndustry.Godot;
 /// <summary>
 /// How a block about to be built looks, Mindustry style: its sprite half transparent (belts turned to their
 /// direction), a footprint outline (accent when it can go there, red when refused, the sprite then tinted red too and
-/// crossed by an X, so the refusal does not rest on colour alone) and, for blocks with a direction, a small arrow on
-/// the side they face. Used by the placement ghost under the mouse and by
+/// crossed by an X, so the refusal does not rest on colour alone; green and doubled over the blocks it replaces) and,
+/// for blocks with a direction, a small arrow on the side they face. Used by the placement ghost under the mouse and by
 /// the local player's plans (a belt drag), so both read the same.
 /// </summary>
 public static class PlacementPreview
@@ -31,11 +31,14 @@ public static class PlacementPreview
     /// <paramref name="structureId"/> draws only the outline (and the X when refused): one cell of a bigger block.
     /// <paramref name="outOfRange"/>: a plan the drone cannot reach from where it is, drawn fainter with a dashed
     /// <see cref="UiColors.FuoriRaggio"/> outline (<see cref="DrawOutOfRange"/>) instead of the solid one.
+    /// <paramref name="replace"/>: a valid block that replaces the blocks under it (<see cref="IGameView.ReplacedBy"/>),
+    /// outlined twice in <see cref="UiColors.FantasmaSostituzione"/>.
     /// </summary>
     public static void Draw(CanvasItem canvas, string? structureId, Rect2 rect, Direction direction, bool turnSprite,
-        bool arrow, bool valid, bool outOfRange = false)
+        bool arrow, bool valid, bool outOfRange = false, bool replace = false)
     {
-        var outline = valid ? UiColors.FantasmaValido : UiColors.FantasmaNonValido;
+        replace &= valid;
+        var outline = replace ? UiColors.FantasmaSostituzione : valid ? UiColors.FantasmaValido : UiColors.FantasmaNonValido;
         var tint = outOfRange ? new Color(1f, 1f, 1f, OutOfRangeSpriteAlpha)
             : valid ? new Color(1f, 1f, 1f, SpriteAlpha)
             : UiColors.FantasmaNonValido with { A = SpriteAlpha };
@@ -70,6 +73,12 @@ public static class PlacementPreview
         {
             var width = OutlineWidth + extra;
             canvas.DrawRect(rect.Grow(-OutlineWidth / 2f), color, filled: false, width: width);
+            if (replace)
+            {
+                // The second, inner frame: the replacement reads apart from a plain placement without colour.
+                canvas.DrawRect(rect.Grow(-OutlineWidth * 2.5f), color, filled: false, width: width);
+            }
+
             if (!valid)
             {
                 var cross = rect.Grow(-Mathf.Min(rect.Size.X, rect.Size.Y) * 0.22f);
