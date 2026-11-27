@@ -288,20 +288,21 @@ public enum BeltCrossing
 
 /// <summary>
 /// What a 1×1 logistics block placed over another does (<see cref="IGameView.BeltOverBeltAt"/>): belts of every tier,
-/// the armored and the stack conveyor, junction, router, both sorters and both gates; never a bridge.
+/// the armored and the stack conveyor, junction, router, both sorters and both gates; never a bridge. Also what a building
+/// of a family (miners, smelters, generators, batteries) does over the buildings of its family inside its footprint.
 /// </summary>
 public enum BeltOverBelt
 {
-    /// <summary>Not a 1×1 logistics block over a free one: placed (or refused) as usual.</summary>
+    /// <summary>Not a replacement (a 1×1 logistics block over a free one, a building over its family): placed (or refused) as usual.</summary>
     None,
 
-    /// <summary>The same block in the same direction, or one without a direction: nothing to do, silently.</summary>
+    /// <summary>The same block in the same direction, or one without a direction (a building on its own origin): nothing to do, silently.</summary>
     Same,
 
     /// <summary>The same belt or stack conveyor, another direction: it turns in place, at once and free, keeping its items.</summary>
     Rotate,
 
-    /// <summary>Another block: it replaces the old one, paying the difference (at once with instant build, else a site).</summary>
+    /// <summary>Another block: it replaces the old ones, paying the difference (at once with instant build, else a site).</summary>
     Replace
 }
 

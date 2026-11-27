@@ -273,6 +273,8 @@ public sealed class Factory : IGameView
     /// touches and <paramref name="conveyorId"/> (a structure id) is one too; then <see cref="BeltOverBelt.Replace"/>
     /// (another id), <see cref="BeltOverBelt.Rotate"/> (the same belt or stack conveyor facing another way) or
     /// <see cref="BeltOverBelt.Same"/> (the same id otherwise: a router, a sorter, a gate or a junction has no direction).
+    /// A building of a family (<see cref="BuildSpec.FamilyOf"/>: miners, smelters, generators, batteries) with its origin
+    /// on <paramref name="cell"/> follows <see cref="BuildingOver"/> instead (never <see cref="BeltOverBelt.Rotate"/>).
     /// </summary>
     public BeltOverBelt BeltOverBeltAt(GridPosition cell, Direction direction, string conveyorId) =>
         BeltOverBeltAt(cell, direction, conveyorId, ignoring: null);
@@ -287,6 +289,12 @@ public sealed class Factory : IGameView
 
     private BeltOverBelt BeltOverBeltAt(GridPosition cell, Direction direction, string structureId, BuildPlan? ignoring)
     {
+        if (BuildSpec.FamilyOf(structureId) >= 0)
+        {
+            return BuildingOver(new BuildSpec(structureId, BuildSpec.KindFor(structureId), cell, direction), ignoring, checkPlans: true)
+                .Outcome;
+        }
+
         if (!Belts.TryGet(cell, out var old)
             || !IsReplaceableLogistics(old.Kind)
             || Content.FindConveyor(structureId) is not { } conveyor
@@ -305,14 +313,107 @@ public sealed class Factory : IGameView
     }
 
     /// <summary>
-    /// The specs of the blocks <paramref name="spec"/> would replace (<see cref="BeltOverBelt.Replace"/>): the logistics
-    /// cell under its origin. Empty when there is none.
+    /// Mindustry's replace for the buildings of a family (<see cref="BuildSpec.FamilyOf"/>): every building touching the
+    /// footprint of <paramref name="spec"/> is of its family and lies wholly inside it, there is at least one, and every
+    /// other cell of the footprint is free as for a normal placement (no Core, belt, building, site, wall or deep water);
+    /// no site stands on it and, with <paramref name="checkPlans"/>, no build plan (other than
+    /// <paramref name="ignoring"/>) touches it and no old block is marked for removal. Then
+    /// <see cref="BeltOverBelt.Same"/> (one old block of the same id on the same origin: nothing to do) or
+    /// <see cref="BeltOverBelt.Replace"/> with the old blocks' specs, top row first; but a new block its placement rules
+    /// refuse there (a miner whose tier cannot dig the ore) gives <see cref="BeltOverBelt.None"/> and that refusal in
+    /// <c>Rule</c>. Anything else is <see cref="BeltOverBelt.None"/> with no rule: placed (or refused) as usual.
     /// </summary>
-    private IReadOnlyList<BuildSpec> ReplacedSpecsUnder(BuildSpec spec) =>
-        Belts.TryGet(spec.Origin, out var cell) && IsReplaceableLogistics(cell.Kind)
-        && TryGetSpecAt(spec.Origin, out var old, out _)
-            ? [old]
+    private (BeltOverBelt Outcome, IReadOnlyList<BuildSpec> Old, RefusalCode? Rule) BuildingOver(
+        BuildSpec spec, BuildPlan? ignoring, bool checkPlans)
+    {
+        var family = BuildSpec.FamilyOf(spec.StructureId);
+        if (family < 0 || !IsValidSpec(spec))
+        {
+            return (BeltOverBelt.None, [], null);
+        }
+
+        var footprint = Footprint(spec);
+        var old = new List<BuildSpec>();
+        var covered = new HashSet<GridPosition>(); // lookup only, never iterated
+        foreach (var tile in footprint)
+        {
+            if (covered.Contains(tile) || !TryGetSpecAt(tile, out var under, out _))
+            {
+                continue;
+            }
+
+            if (BuildSpec.FamilyOf(under.StructureId) != family)
+            {
+                return (BeltOverBelt.None, [], null);
+            }
+
+            var tiles = Footprint(under);
+            if (!tiles.All(footprint.Contains))
+            {
+                return (BeltOverBelt.None, [], null);
+            }
+
+            old.Add(under);
+            covered.UnionWith(tiles);
+        }
+
+        if (old.Count == 0
+            || footprint.Any(tile => TryGetSiteAt(tile, out _)
+                || (!covered.Contains(tile)
+                    && (tile.X < 0 || tile.Y < 0 || TerrainBlocks(tile) || CoreTiles.Contains(tile)
+                        || Belts.Contains(tile) || IsBuildingTile(tile))))
+            || (checkPlans && State.Builders.Any(b => b.Plans.Any(p =>
+                !ReferenceEquals(p, ignoring)
+                && (p.Breaking ? covered.Contains(p.Spec.Origin) : Footprint(p.Spec).Any(footprint.Contains))))))
+        {
+            return (BeltOverBelt.None, [], null);
+        }
+
+        if (old is [var only]
+            && string.Equals(only.StructureId, spec.StructureId, StringComparison.Ordinal)
+            && only.Origin == spec.Origin)
+        {
+            return (BeltOverBelt.Same, [], null);
+        }
+
+        if (BuildSpec.IsMiner(spec.Kind) && MinerTooWeak(spec.Origin, spec.StructureId))
+        {
+            return (BeltOverBelt.None, [], RefusalCode.NeedsAdvancedMiner);
+        }
+
+        return (BeltOverBelt.Replace, old, null);
+    }
+
+    /// <summary>
+    /// The specs of the blocks placing <paramref name="spec"/> replaces (<see cref="BeltOverBelt.Replace"/> of
+    /// <see cref="BeltOverBeltAt(GridPosition, Direction, string)"/>): the 1×1 logistics block under its origin, or the
+    /// buildings of its family inside its footprint (top row first). Empty when it replaces nothing.
+    /// </summary>
+    public IReadOnlyList<BuildSpec> ReplacedBy(BuildSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return BeltOverBeltAt(spec.Origin, spec.Direction, spec.StructureId) == BeltOverBelt.Replace
+            ? ReplacedSpecsUnder(spec)
             : [];
+    }
+
+    /// <summary>
+    /// The specs of the blocks <paramref name="spec"/> would replace, build plans aside (a starting site's own plan
+    /// covers the cells): the logistics cell under its origin, or the buildings of its family (<see cref="BuildingOver"/>).
+    /// Empty when there is none.
+    /// </summary>
+    private IReadOnlyList<BuildSpec> ReplacedSpecsUnder(BuildSpec spec)
+    {
+        if (BuildSpec.FamilyOf(spec.StructureId) >= 0)
+        {
+            return BuildingOver(spec, ignoring: null, checkPlans: false) is (BeltOverBelt.Replace, var old, _) ? old : [];
+        }
+
+        return Belts.TryGet(spec.Origin, out var cell) && IsReplaceableLogistics(cell.Kind)
+            && TryGetSpecAt(spec.Origin, out var under, out _)
+                ? [under]
+                : [];
+    }
 
     /// <summary>
     /// Takes away without refund the blocks <paramref name="spec"/> replaces (<see cref="ReplacedSpecsUnder"/>), returning
@@ -322,19 +423,78 @@ public sealed class Factory : IGameView
     internal bool TryTakeForReplacement(BuildSpec spec, out IReadOnlyList<ReplacedBlock> taken)
     {
         taken = [];
-        if (ReplacedSpecsUnder(spec) is not [var oldSpec] || !Belts.TryGet(oldSpec.Origin, out var cell))
+        var specs = ReplacedSpecsUnder(spec);
+        if (specs.Count == 0)
         {
             return false;
         }
 
-        var block = new ReplacedBlock(oldSpec, cell.Items.Select(CopyItem).ToList(), LogisticsStateOf(cell));
-        if (!RemoveInstant(oldSpec.Origin, refund: false))
+        var blocks = new List<ReplacedBlock>(specs.Count);
+        foreach (var oldSpec in specs)
         {
-            return false;
+            var block = TakeSnapshot(oldSpec);
+            if (block is null || !RemoveInstant(oldSpec.Origin, refund: false))
+            {
+                // Cannot happen (each old block stands on its origin): what was taken comes back as it was.
+                RestoreReplaced(blocks);
+                return false;
+            }
+
+            blocks.Add(block);
         }
 
-        taken = [block];
+        taken = blocks;
         return true;
+    }
+
+    /// <summary>
+    /// The block <paramref name="oldSpec"/> stands for as a replacement keeps it: a logistics cell's items and state, a
+    /// craft machine's buffers, a generator's fuel, a battery's charge (a miner has nothing beyond its spec). Null when it
+    /// is not there.
+    /// </summary>
+    private ReplacedBlock? TakeSnapshot(BuildSpec oldSpec)
+    {
+        if (BuildSpec.FamilyOf(oldSpec.StructureId) < 0)
+        {
+            return Belts.TryGet(oldSpec.Origin, out var cell)
+                ? new ReplacedBlock(oldSpec, cell.Items.Select(CopyItem).ToList(), LogisticsStateOf(cell))
+                : null;
+        }
+
+        if (!TryGetSpecAt(oldSpec.Origin, out _, out var entityId))
+        {
+            return null;
+        }
+
+        ReplacedState? state = null;
+        if (CraftMachines().FirstOrDefault(c => c.Id == entityId) is { } crafter)
+        {
+            state = new ReplacedCrafterState(
+                crafter.Progress,
+                crafter.IsCrafting,
+                crafter.InputBuffer
+                    .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                    .Select(kv => new ResourceAmount(kv.Key, kv.Value))
+                    .ToList(),
+                crafter.OutputQueue.ToList(),
+                crafter.EjectIndex,
+                crafter.ItemsCrafted,
+                crafter.FuelBuffer,
+                crafter.BurnRemaining);
+        }
+        else if (generators.Find(g => g.Id == entityId) is { } generator)
+        {
+            state = new ReplacedGeneratorState(
+                generator.FuelCounts().Select(f => new ResourceAmount(f.ItemId, f.Count)).ToList(),
+                generator.BurnRemaining,
+                generator.FuelConsumed);
+        }
+        else if (batteries.Find(b => b.Id == entityId) is { } battery)
+        {
+            state = new ReplacedBatteryState(battery.Charge);
+        }
+
+        return new ReplacedBlock(oldSpec, [], state);
     }
 
     /// <summary>A copy of <paramref name="item"/> that keeps what a save keeps (not the carry of the tick).</summary>
@@ -362,10 +522,167 @@ public sealed class Factory : IGameView
     /// </summary>
     internal void SettleReplacement(BuildSpec spec, IReadOnlyList<ReplacedBlock> taken)
     {
-        ItemsToCore(Belts.TryGet(spec.Origin, out var cell)
-            ? KeepItems(cell, taken)
-            : taken.SelectMany(b => b.Items).ToList());
+        if (BuildSpec.FamilyOf(spec.StructureId) >= 0)
+        {
+            SettleBuilding(spec, taken);
+        }
+        else
+        {
+            ItemsToCore(Belts.TryGet(spec.Origin, out var cell)
+                ? KeepItems(cell, taken)
+                : taken.SelectMany(b => b.Items).ToList());
+        }
+
         RefundExcess(spec, taken);
+    }
+
+    /// <summary>
+    /// Hands the contents of the replaced buildings of <paramref name="taken"/> to the new one on the origin of
+    /// <paramref name="spec"/>, old block by old block in order; what it does not take goes to the Core. A craft machine
+    /// takes the inputs its recipes accept (those of a craft under way come back first: the craft starts over), the
+    /// coal its fuel buffer accepts and the finished pieces one of its recipes makes; the progress and the burn under way
+    /// are lost. A generator takes the fuels it burns up to its buffer; the burn under way is lost. A battery takes the
+    /// summed charge up to its capacity: the excess is lost, like the surplus of a full network. A miner has nothing to
+    /// hand over: the new one digs what its own footprint covers.
+    /// </summary>
+    private void SettleBuilding(BuildSpec spec, IReadOnlyList<ReplacedBlock> taken)
+    {
+        var toCore = new List<ResourceAmount>();
+        if (CraftMachines().FirstOrDefault(c => c.Position == spec.Origin) is { } crafter)
+        {
+            foreach (var old in taken)
+            {
+                if (old.State is not ReplacedCrafterState state)
+                {
+                    toCore.AddRange(ContentsOf(old));
+                    continue;
+                }
+
+                var under = state.IsCrafting && old.Spec.RecipeId is { } recipeId ? Content.FindRecipe(recipeId) : null;
+                foreach (var input in (under?.Inputs ?? []).Concat(state.Inputs))
+                {
+                    Hand(input.ItemId, input.Amount, crafter.TryAccept);
+                }
+
+                Hand(Crafter.FuelItemId, state.FuelBuffer, crafter.TryAcceptFuel);
+                foreach (var output in state.Outputs)
+                {
+                    if (crafter.AvailableRecipes.Any(r => r.Outputs.Any(o => o.ItemId == output)))
+                    {
+                        crafter.AddOutput(output);
+                    }
+                    else
+                    {
+                        toCore.Add(new ResourceAmount(output, 1));
+                    }
+                }
+            }
+        }
+        else if (generators.Find(g => g.Position == spec.Origin) is { } generator)
+        {
+            foreach (var old in taken)
+            {
+                if (old.State is ReplacedGeneratorState state)
+                {
+                    foreach (var fuel in state.Fuels)
+                    {
+                        Hand(fuel.ItemId, fuel.Amount, generator.TryAcceptFuel);
+                    }
+                }
+                else
+                {
+                    toCore.AddRange(ContentsOf(old));
+                }
+            }
+        }
+        else if (batteries.Find(b => b.Position == spec.Origin) is { } battery)
+        {
+            var charge = taken.Sum(old => old.State is ReplacedBatteryState state ? Math.Max(0, state.Charge) : 0);
+            battery.Charge = Math.Min(charge, Battery.CapacityOf(Content, battery.DefinitionId));
+        }
+        else
+        {
+            // A miner (nothing to hand over), or the new block is missing (cannot happen): nothing is lost.
+            toCore.AddRange(taken.SelectMany(ContentsOf));
+        }
+
+        foreach (var (itemId, amount) in toCore.Where(c => c.Amount > 0))
+        {
+            State.Storage.Return(itemId, amount);
+        }
+
+        // The battery's charge (and every new block) counts in its network from now on.
+        PowerBlocksChanged();
+
+        void Hand(string itemId, int amount, Func<string, bool> accept)
+        {
+            var left = Math.Max(0, amount);
+            while (left > 0 && accept(itemId))
+            {
+                left--;
+            }
+
+            if (left > 0)
+            {
+                toCore.Add(new ResourceAmount(itemId, left));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Every piece a replaced block holds, for the Core when it cannot come back: its items (a pack counts its pieces), a
+    /// craft machine's inputs (a craft under way included), coal and finished pieces, a generator's fuels.
+    /// </summary>
+    private IEnumerable<ResourceAmount> ContentsOf(ReplacedBlock old)
+    {
+        foreach (var item in old.Items)
+        {
+            yield return new ResourceAmount(item.ItemId, item.Count);
+        }
+
+        switch (old.State)
+        {
+            case ReplacedCrafterState crafter:
+                if (crafter.IsCrafting && old.Spec.RecipeId is { } recipeId && Content.FindRecipe(recipeId) is { } recipe)
+                {
+                    foreach (var input in recipe.Inputs)
+                    {
+                        yield return input;
+                    }
+                }
+
+                foreach (var input in crafter.Inputs)
+                {
+                    yield return input;
+                }
+
+                yield return new ResourceAmount(Crafter.FuelItemId, crafter.FuelBuffer);
+                foreach (var output in crafter.Outputs)
+                {
+                    yield return new ResourceAmount(output, 1);
+                }
+
+                break;
+            case ReplacedGeneratorState generator:
+                foreach (var fuel in generator.Fuels)
+                {
+                    yield return fuel;
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>Puts every piece of <paramref name="taken"/> in the Core's stock, even over its maximum (a dropped replacement).</summary>
+    private void ContentsToCore(IEnumerable<ReplacedBlock> taken)
+    {
+        foreach (var (itemId, amount) in taken.SelectMany(ContentsOf))
+        {
+            if (amount > 0)
+            {
+                State.Storage.Return(itemId, amount);
+            }
+        }
     }
 
     /// <summary>
@@ -531,7 +848,13 @@ public sealed class Factory : IGameView
     {
         foreach (var old in taken)
         {
-            if (PlaceInstant(old.Spec, charge: false) && Belts.TryGet(old.Spec.Origin, out var cell))
+            if (!PlaceInstant(old.Spec, charge: false))
+            {
+                ContentsToCore([old]);
+                continue;
+            }
+
+            if (Belts.TryGet(old.Spec.Origin, out var cell))
             {
                 cell.RestoreState(old.Items, filter: old.Spec.FilterItemId);
                 if (old.State is ReplacedLogisticsState state)
@@ -540,10 +863,35 @@ public sealed class Factory : IGameView
                     cell.RestoreSorter(state.SorterTurns);
                     cell.RestoreStackWait(state.StackWaitTicks);
                 }
+
+                continue;
             }
-            else
+
+            // A building comes back with a new entity id and no lasers (those to it went when it was taken).
+            switch (old.State)
             {
-                ItemsToCore(old.Items);
+                case ReplacedCrafterState state
+                    when CraftMachines().FirstOrDefault(c => c.Position == old.Spec.Origin) is { } crafter:
+                {
+                    var inputs = new Dictionary<string, int>(StringComparer.Ordinal);
+                    foreach (var input in state.Inputs)
+                    {
+                        inputs[input.ItemId] = input.Amount;
+                    }
+
+                    crafter.RestoreCraftState(
+                        state.Progress, state.IsCrafting, inputs, state.Outputs, state.EjectIndex, state.ItemsCrafted,
+                        state.FuelBuffer, state.BurnRemaining);
+                    break;
+                }
+                case ReplacedGeneratorState state when generators.Find(g => g.Position == old.Spec.Origin) is { } generator:
+                    generator.RestoreFuels(
+                        state.Fuels.Select(f => (f.ItemId, f.Amount)), state.BurnRemaining, state.FuelConsumed);
+                    break;
+                case ReplacedBatteryState state when batteries.Find(b => b.Position == old.Spec.Origin) is { } battery:
+                    battery.Charge = state.Charge;
+                    PowerBlocksChanged();
+                    break;
             }
         }
     }
@@ -555,6 +903,11 @@ public sealed class Factory : IGameView
     /// </summary>
     private bool IsReplaceable(BuildSpec site, IReadOnlyList<ReplacedBlock> taken)
     {
+        if (BuildSpec.FamilyOf(site.StructureId) >= 0)
+        {
+            return IsReplaceableBuilding(site, taken);
+        }
+
         if (taken is not [var old]
             || Content.FindConveyor(site.StructureId) is not { } newDef
             || !IsReplaceableLogistics(newDef.Kind)
@@ -590,6 +943,74 @@ public sealed class Factory : IGameView
                 && (def.Kind == LogisticsKind.Router || (state.RouterTurn == 0 && state.RouterWaitTicks == 0 && state.RouterFrom is null))
                 && state.StackWaitTicks >= 0 && state.StackWaitTicks < BeltGrid.StackWaitTicks
                 && (state.StackWaitTicks == 0 || def.Kind == LogisticsKind.Stack));
+    }
+
+    /// <summary>
+    /// Whether a loaded site of <paramref name="site"/> (a building of a family) can put <paramref name="taken"/> back:
+    /// one or more valid specs of its family, each the kind its id names, wholly inside the site's footprint and not
+    /// overlapping, not the same block on the same origin alone, holding no items and a state of their kind within its
+    /// bounds (a craft machine's buffers, a generator's fuels of its own, a battery's charge up to its capacity).
+    /// </summary>
+    private bool IsReplaceableBuilding(BuildSpec site, IReadOnlyList<ReplacedBlock> taken)
+    {
+        var family = BuildSpec.FamilyOf(site.StructureId);
+        if (taken.Count == 0
+            || site.Kind != BuildSpec.KindFor(site.StructureId)
+            || !IsValidSpec(site)
+            || (taken is [var alone]
+                && string.Equals(alone.Spec.StructureId, site.StructureId, StringComparison.Ordinal)
+                && alone.Spec.Origin == site.Origin))
+        {
+            return false;
+        }
+
+        var footprint = Footprint(site);
+        var covered = new HashSet<GridPosition>(); // lookup only
+        foreach (var old in taken)
+        {
+            var spec = old.Spec;
+            if (BuildSpec.FamilyOf(spec.StructureId) != family
+                || spec.Kind != BuildSpec.KindFor(spec.StructureId)
+                || !IsValidSpec(spec)
+                || old.Items.Count > 0)
+            {
+                return false;
+            }
+
+            foreach (var tile in Footprint(spec))
+            {
+                if (!footprint.Contains(tile) || !covered.Add(tile))
+                {
+                    return false;
+                }
+            }
+
+            var valid = old.State switch
+            {
+                null => true,
+                ReplacedCrafterState s => BuildSpec.IsCrafter(spec.Kind)
+                    && s.Progress is >= 0f and <= 1f
+                    && s.BurnRemaining >= 0f && !float.IsInfinity(s.BurnRemaining)
+                    && s.FuelBuffer is >= 0 and <= Crafter.FuelBufferCapacity
+                    && s.EjectIndex >= 0 && s.ItemsCrafted >= 0
+                    && s.Inputs.All(i => i.Amount >= 0 && Content.IsKnownItem(i.ItemId))
+                    && s.Outputs.All(Content.IsKnownItem),
+                ReplacedGeneratorState s => Generator.IsGeneratorId(spec.StructureId)
+                    && s.BurnRemaining >= 0f && !float.IsInfinity(s.BurnRemaining) && s.FuelConsumed >= 0
+                    && s.Fuels.All(f => f.Amount >= 0
+                        && Generator.FuelsOf(Content, spec.StructureId).Any(d => d.ItemId == f.ItemId))
+                    && s.Fuels.Sum(f => (long)f.Amount) <= Generator.FuelBufferCapacity,
+                ReplacedBatteryState s => Battery.IsBatteryId(spec.StructureId)
+                    && s.Charge >= 0 && s.Charge <= Battery.CapacityOf(Content, spec.StructureId),
+                _ => false
+            };
+            if (!valid)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Puts each item back in the Core's stock, even over its maximum (no sale, not counted as delivered).</summary>
@@ -1320,22 +1741,73 @@ public sealed class Factory : IGameView
             RouterTurn = state is { RouterTurn: not 0 } ? state.RouterTurn : null,
             RouterWaitTicks = state is { RouterWaitTicks: not 0 } ? state.RouterWaitTicks : null,
             RouterFrom = state?.RouterFrom?.ToString(),
-            StackWaitTicks = state is { StackWaitTicks: not 0 } ? state.StackWaitTicks : null
+            StackWaitTicks = state is { StackWaitTicks: not 0 } ? state.StackWaitTicks : null,
+            Crafter = old.State is ReplacedCrafterState crafter
+                ? new ReplacedCrafterSaveDto
+                {
+                    Progress = crafter.Progress,
+                    IsCrafting = crafter.IsCrafting,
+                    InputBuffer = SortedByKey(crafter.Inputs.Select(i => new KeyValuePair<string, int>(i.ItemId, i.Amount))),
+                    OutputQueue = crafter.Outputs.ToList(),
+                    EjectIndex = crafter.EjectIndex,
+                    ItemsCrafted = crafter.ItemsCrafted,
+                    FuelBuffer = crafter.FuelBuffer,
+                    BurnRemaining = crafter.BurnRemaining
+                }
+                : null,
+            Generator = old.State is ReplacedGeneratorState generator
+                ? new ReplacedGeneratorSaveDto
+                {
+                    Fuels = generator.Fuels.Select(f => new FuelCountSaveDto { ItemId = f.ItemId, Count = f.Amount }).ToList(),
+                    BurnRemaining = generator.BurnRemaining,
+                    FuelConsumed = generator.FuelConsumed
+                }
+                : null,
+            Charge = old.State is ReplacedBatteryState battery ? battery.Charge : null
         };
     }
 
     private static ReplacedBlock RestoreReplaced(ReplacedSaveDto dto)
     {
+        var spec = RestoreSpec(dto.Spec);
+        var items = dto.Items.Select(RestoreItem).ToList();
+        // A building's state (one kind per family), else a logistics cell's; IsReplaceable checks it against the spec.
+        if (dto.Crafter is { } crafter)
+        {
+            return new ReplacedBlock(spec, items, new ReplacedCrafterState(
+                crafter.Progress,
+                crafter.IsCrafting,
+                (crafter.InputBuffer ?? [])
+                    .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                    .Select(kv => new ResourceAmount(kv.Key, kv.Value))
+                    .ToList(),
+                crafter.OutputQueue ?? [],
+                crafter.EjectIndex,
+                crafter.ItemsCrafted,
+                crafter.FuelBuffer,
+                crafter.BurnRemaining));
+        }
+
+        if (dto.Generator is { } generator)
+        {
+            return new ReplacedBlock(spec, items, new ReplacedGeneratorState(
+                (generator.Fuels ?? []).Select(f => new ResourceAmount(f.ItemId, f.Count)).ToList(),
+                generator.BurnRemaining,
+                generator.FuelConsumed));
+        }
+
+        if (dto.Charge is { } charge)
+        {
+            return new ReplacedBlock(spec, items, new ReplacedBatteryState(charge));
+        }
+
         var state = new ReplacedLogisticsState(
             dto.SorterTurns ?? 0,
             dto.RouterTurn ?? 0,
             dto.RouterWaitTicks ?? 0,
             ParseRouterFrom(dto.RouterFrom),
             dto.StackWaitTicks ?? 0);
-        return new ReplacedBlock(
-            RestoreSpec(dto.Spec),
-            dto.Items.Select(RestoreItem).ToList(),
-            state == new ReplacedLogisticsState() ? null : state);
+        return new ReplacedBlock(spec, items, state == new ReplacedLogisticsState() ? null : state);
     }
 
     private static ItemSaveDto CaptureItem(TransportedItem it) => new()
@@ -2020,7 +2492,7 @@ public sealed class Factory : IGameView
             // The blocks a dropped replacement site held are gone: their items go to the Core.
             if (replaced is not null)
             {
-                ItemsToCore(replaced.SelectMany(b => b.Items));
+                ContentsToCore(replaced);
             }
 
             foreach (var (itemId, amount) in spent)
@@ -3457,6 +3929,14 @@ public sealed class Factory : IGameView
         }
 
         var reason = RefusalReason(Footprint(spec));
+        // Over the buildings of its family: the new block's own rule (a miner on ore its tier cannot dig).
+        if (reason == RefusalCode.Occupied
+            && BuildSpec.FamilyOf(spec.StructureId) >= 0
+            && BuildingOver(spec, ignoring: null, checkPlans: false).Rule is { } rule)
+        {
+            return rule;
+        }
+
         if (reason == RefusalCode.Occupied
             && BuildSpec.IsMiner(spec.Kind)
             && CanOccupyFootprint(spec.Origin, FootprintSize(spec))

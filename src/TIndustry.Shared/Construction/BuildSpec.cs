@@ -120,6 +120,33 @@ public sealed record BuildSpec(
 
     /// <summary>True for the storage blocks (<see cref="BuildingKind.Container"/>, <see cref="BuildingKind.Vault"/>).</summary>
     public static bool IsStorage(BuildingKind? kind) => kind is BuildingKind.Container or BuildingKind.Vault;
+
+    /// <summary>
+    /// The families of buildings that replace one another by placing over (Mindustry's replace,
+    /// <see cref="Factory.BeltOverBeltAt"/>): the miners, the smelters, the generators and the batteries. The only table
+    /// of them: a new member of a family goes here.
+    /// </summary>
+    private static readonly string[][] Families =
+    [
+        [Miner.BasicId, Miner.AdvancedId, Miner.ImpactDrillId],
+        [Crafter.SmelterBuildingId, Crafter.SmelterAdvancedId],
+        [Generator.BuildingId, Generator.CombustionId],
+        [Battery.BuildingId, Battery.LargeId]
+    ];
+
+    /// <summary>The family of <paramref name="structureId"/> in <see cref="Families"/> (its index), -1 for any other block.</summary>
+    public static int FamilyOf(string? structureId)
+    {
+        for (var i = 0; i < Families.Length; i++)
+        {
+            if (Array.IndexOf(Families[i], structureId) >= 0)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 }
 
 /// <summary>One line of a build cost: <paramref name="ItemId"/> null means money.</summary>

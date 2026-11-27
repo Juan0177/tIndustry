@@ -311,9 +311,9 @@ public sealed class SimHost
     }
 
     /// <summary>
-    /// Mindustry's replace of a 1×1 logistics block by another (<see cref="Factory.BeltOverBeltAt"/>), in both build
-    /// modes: the same block does nothing, the same belt facing another way turns at once, another block with instant
-    /// build replaces at once (paying the difference). True when it decided the outcome; false lets the command go on
+    /// Mindustry's replace of a 1×1 logistics block by another, or of the buildings of a family by one of theirs
+    /// (<see cref="Factory.BeltOverBeltAt"/>), in both build modes: the same block does nothing, the same belt facing
+    /// another way turns at once, another block with instant build replaces at once (paying the difference). True when it decided the outcome; false lets the command go on
     /// (a plain placement, or a plan that the drone turns into a replacement site, <see cref="QueuePlan"/>).
     /// </summary>
     private bool OverLogistics(BuildSpec spec, out Refusal? outcome)
@@ -392,7 +392,7 @@ public sealed class SimHost
             return RefusalCode.InvalidCommand;
         }
 
-        // A junction, router, sorter or gate over another 1×1 logistics block.
+        // A junction, router, sorter or gate over another 1×1 logistics block; a building over those of its family.
         if (OverLogistics(spec, out var outcome))
         {
             return outcome;
@@ -434,7 +434,8 @@ public sealed class SimHost
             return new Refusal(RefusalCode.Locked, spec.StructureId);
         }
 
-        // A logistics block over another free 1×1 logistics block: the drone will replace it (BuilderSystem.BeginWork).
+        // A logistics block over another free 1×1 logistics block, or a building over the free buildings of its family
+        // inside its footprint: the drone will replace them (BuilderSystem.BeginWork).
         var replaces = factory.BeltOverBeltAt(spec.Origin, spec.Direction, spec.StructureId) == BeltOverBelt.Replace;
         if (!replaces && !factory.CanPlace(spec, out var reason))
         {

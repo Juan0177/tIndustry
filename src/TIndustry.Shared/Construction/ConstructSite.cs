@@ -77,8 +77,8 @@ public sealed class ConstructSite
     public int StalledTicks { get; internal set; }
 
     /// <summary>
-    /// The blocks this site replaces (Mindustry's replace: another 1×1 logistics block on the same cell), each with its
-    /// items and state; null for an ordinary site, never empty otherwise. Their cost covers the new one's common part
+    /// The blocks this site replaces (Mindustry's replace: another 1×1 logistics block on the same cell, or the buildings
+    /// of its family wholly inside its footprint, <see cref="BuildSpec.FamilyOf"/>), each with its items and state; null for an ordinary site, never empty otherwise. Their cost covers the new one's common part
     /// (<see cref="Construction.ReplacementCredit"/>, counted in <see cref="Spent"/> while building and taken out when
     /// cancelled: a deconstructing site with <see cref="Replaced"/> has it out already). Cancelled, it puts them back.
     /// </summary>
@@ -107,6 +107,30 @@ public sealed record ReplacedBlock(BuildSpec Spec, IReadOnlyList<TransportedItem
 
 /// <summary>The state a replaced block keeps beyond its spec and items, one kind per family of blocks.</summary>
 public abstract record ReplacedState;
+
+/// <summary>
+/// A replaced craft machine's state (<see cref="Crafter"/>): its input buffer (ordinal item order), its output queue,
+/// its fuel and burn, the craft under way (<see cref="IsCrafting"/>: the recipe of the block's spec, its inputs already
+/// taken) and its counters. The new machine takes what it accepts; a cancelled site puts it all back as it was.
+/// </summary>
+public sealed record ReplacedCrafterState(
+    float Progress,
+    bool IsCrafting,
+    IReadOnlyList<ResourceAmount> Inputs,
+    IReadOnlyList<string> Outputs,
+    int EjectIndex,
+    long ItemsCrafted,
+    int FuelBuffer,
+    float BurnRemaining) : ReplacedState;
+
+/// <summary>A replaced generator's state (<see cref="Generator"/>): the pieces of each fuel (content order), the burn and its count.</summary>
+public sealed record ReplacedGeneratorState(
+    IReadOnlyList<ResourceAmount> Fuels,
+    float BurnRemaining,
+    long FuelConsumed) : ReplacedState;
+
+/// <summary>A replaced battery's charge (<see cref="Battery.Charge"/>, in sixty-thousandths of a unit).</summary>
+public sealed record ReplacedBatteryState(long Charge) : ReplacedState;
 
 /// <summary>
 /// A replaced logistics cell's state: a sorter's or gate's turn bits (<see cref="BeltGridCell.SorterTurns"/>), a router's

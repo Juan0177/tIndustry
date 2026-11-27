@@ -93,9 +93,17 @@ public interface IGameView
 
     /// <summary>
     /// What the 1×1 logistics block <paramref name="conveyorId"/> (a structure id: any belt tier, junction, router, sorter
-    /// or gate) facing <paramref name="direction"/> does over the 1×1 logistics block on <paramref name="cell"/>.
+    /// or gate) facing <paramref name="direction"/> does over the 1×1 logistics block on <paramref name="cell"/>; for a
+    /// building of a family (miners, smelters, generators, batteries; <see cref="BuildSpec.FamilyOf"/>) with its origin on
+    /// <paramref name="cell"/>, what it does over the buildings of its family inside its footprint.
     /// </summary>
     BeltOverBelt BeltOverBeltAt(GridPosition cell, Direction direction, string conveyorId);
+
+    /// <summary>
+    /// The blocks placing <paramref name="spec"/> would replace (<see cref="BeltOverBelt.Replace"/>), top row first: the
+    /// logistics block under it or the buildings of its family inside its footprint; empty when it replaces nothing.
+    /// </summary>
+    IReadOnlyList<BuildSpec> ReplacedBy(BuildSpec spec);
 
     /// <summary>Direction of the belt feeding the position (visual only).</summary>
     bool TryGetBeltIncomingDirection(GridPosition position, out Direction incoming);

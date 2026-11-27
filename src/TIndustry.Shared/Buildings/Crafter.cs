@@ -267,6 +267,9 @@ public sealed class Crafter
         }
     }
 
+    /// <summary>Puts a finished <paramref name="itemId"/> at the end of the output queue (a replaced machine's pieces).</summary>
+    internal void AddOutput(string itemId) => outputQueue.Enqueue(itemId);
+
     /// <summary>Whether <see cref="TryAcceptFuel"/> would take one <paramref name="itemId"/> (changes nothing).</summary>
     public bool CanAcceptFuel(string itemId) =>
         UsesCoalOrPower && itemId == FuelItemId && FuelBuffer < FuelBufferCapacity;

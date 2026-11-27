@@ -7,7 +7,8 @@ namespace TIndustry.Shared;
 /// Full game state as stored in the canonical snapshot (see <see cref="Snapshot"/>). Version 23: a replacement site
 /// remembers a list of replaced blocks, each with its state (<see cref="SiteSaveDto.Replaced"/>: every 1×1 logistics block
 /// replaces another, a sorter's filter and turns, a router's state and a stack conveyor's packs come back when it is
-/// cancelled); since 22 the stack conveyor's
+/// cancelled; a building replaces the buildings of its family inside its footprint, with a smelter's buffers, a
+/// generator's fuels and a battery's charge); since 22 the stack conveyor's
 /// packs (<see cref="ItemSaveDto.Count"/>), the wait of the pack being formed (<see cref="BeltSaveDto.StackWaitTicks"/>),
 /// the long bridge's power (<see cref="BeltSaveDto.PowerId"/>), the solar panels (<see cref="SolarPanels"/>), the
 /// combustion generator (<see cref="GeneratorSaveDto.DefinitionId"/>, its pieces per fuel in
@@ -352,6 +353,36 @@ public sealed class ReplacedSaveDto
 
     /// <summary>Stack conveyor: the wait of the pack being formed (<see cref="BeltGridCell.StackWaitTicks"/>); null = 0.</summary>
     public int? StackWaitTicks { get; set; }
+
+    /// <summary>A forno or advanced smelter: its buffers and craft (<see cref="ReplacedCrafterState"/>); null for other blocks.</summary>
+    public ReplacedCrafterSaveDto? Crafter { get; set; }
+
+    /// <summary>A generator: its fuels and burn (<see cref="ReplacedGeneratorState"/>); null for other blocks.</summary>
+    public ReplacedGeneratorSaveDto? Generator { get; set; }
+
+    /// <summary>A battery: its charge (<see cref="ReplacedBatteryState"/>); null for other blocks.</summary>
+    public long? Charge { get; set; }
+}
+
+/// <summary>The state of a replaced craft machine (<see cref="ReplacedCrafterState"/>), as a <see cref="CraftSaveDto"/> keeps it.</summary>
+public sealed class ReplacedCrafterSaveDto
+{
+    public float Progress { get; set; }
+    public bool IsCrafting { get; set; }
+    public Dictionary<string, int>? InputBuffer { get; set; }
+    public List<string>? OutputQueue { get; set; }
+    public int EjectIndex { get; set; }
+    public long ItemsCrafted { get; set; }
+    public int FuelBuffer { get; set; }
+    public float BurnRemaining { get; set; }
+}
+
+/// <summary>The state of a replaced generator (<see cref="ReplacedGeneratorState"/>): pieces per fuel in content order and the burn.</summary>
+public sealed class ReplacedGeneratorSaveDto
+{
+    public List<FuelCountSaveDto>? Fuels { get; set; }
+    public float BurnRemaining { get; set; }
+    public long FuelConsumed { get; set; }
 }
 
 /// <summary>One cost line of a site: <see cref="ItemId"/> null means money.</summary>
