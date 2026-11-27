@@ -125,7 +125,7 @@ Con una soddisfazione `s` (da 0% a 100%):
 | Sblocco | $91.000, 30 Lastre di piombo, 15 Fili di rame (dopo il Nodo T1), in Ricerca | $200.000, 160 Lastre di piombo, 80 Lastre di titanio, 40 Silicio (dopo la Batteria) |
 | Capacità | 1.000 unità | 20.000 unità |
 
-Si carica con la corrente che avanza e la rende quando i generatori non bastano, così la rete resta accesa anche quando il carbone finisce. La carica di una rete si divide fra le sue batterie in proporzione alla capacità (una piccola e una grande: 1 parte su 21 alla piccola, 20 alla grande); se la rete si spezza o si unisce, ogni batteria tiene la sua carica. Lo sprite mostra la carica con una barra. Passando il mouse su un blocco di corrente il suggerimento riassume la rete: blocchi, produzione, consumo, soddisfazione e batterie.
+Si carica con la corrente che avanza e la rende quando i generatori non bastano, così la rete resta accesa anche quando il carbone finisce. La carica di una rete si divide fra le sue batterie in proporzione alla capacità (una piccola e una grande: 1 parte su 21 alla piccola, 20 alla grande); se la rete si spezza o si unisce, ogni batteria tiene la sua carica. Lo sprite mostra la carica con una barra. Una batteria grande piazzata sopra batterie che stanno tutte dentro la sua impronta le sostituisce e somma la loro carica (fino alla sua capacità); allo stesso modo un generatore a combustione sopra un generatore (o il contrario) lo sostituisce e tiene il combustibile che brucia. I laser dei nodi verso i blocchi tolti si perdono (vedi [Costruzione](Costruzione#sostituire-piazzando-sopra)). Passando il mouse su un blocco di corrente il suggerimento riassume la rete: blocchi, produzione, consumo, soddisfazione e batterie.
 
 ## Lampada
 

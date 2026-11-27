@@ -40,7 +40,7 @@ In alto a sinistra, sotto le risorse del CORE, un riquadro mostra il blocco in l
 
 ## Tempi di costruzione
 
-Come in Mindustry il tempo dipende dal costo: *(20 + somma di quantità × peso del materiale) ÷ 0,5* passi di simulazione, che sono 60 al secondo. Pesi: Ferro grezzo 0,5, Rame grezzo 0,5, Filo di rame 0,5, Lastra di ferro 0,7, Piombo grezzo 0,7, Silicio 0,8, Titanio grezzo 1, Grafite 1.
+Come in Mindustry il tempo dipende dal costo: *(20 + somma di quantità × peso del materiale) ÷ 0,5* passi di simulazione, che sono 60 al secondo. Pesi: Ferro grezzo 0,5, Rame grezzo 0,5, Filo di rame 0,5, Lastra di ferro 0,7, Piombo grezzo 0,7, Silicio 0,8, Titanio grezzo 1, Grafite 1; ogni altro oggetto (Lastra di piombo, Lastra di titanio, Plastica…) pesa 1. I tempi qui sotto sono quelli del drone alpha senza potenziamenti.
 
 | Blocco | Tempo con il drone |
 |---|---|
@@ -48,19 +48,35 @@ Come in Mindustry il tempo dipende dal costo: *(20 + somma di quantità × peso 
 | Nastro T2 | 0,74 s |
 | Nastro T3 | 0,76 s |
 | Nastro rinforzato | 0,81 s |
+| Nastro a pacchi | 0,76 s |
 | Incrocio, Router | 0,72 s |
 | Selezionatore | 0,75 s |
 | Selezionatore invertito | 0,75 s |
+| Overflow gate, Underflow gate | 0,83 s |
 | Nastro ponte (due estremi) | 1,15 s |
+| Ponte lungo (due estremi) | 1,57 s |
 | Minatore T1 | 0,73 s |
 | Minatore T2 | 0,97 s |
+| Trapano a impatto | 3,20 s |
 | Forno | 0,77 s |
 | Assemblatore | 0,89 s |
+| Fonderia avanzata | 2,03 s |
+| Pressa grande | 1,47 s |
+| Separatore | 1,63 s |
+| Plastificatore | 2,27 s |
 | Estrattore | 0,71 s |
 | Generatore | 0,85 s |
+| Generatore a combustione | 1,57 s |
+| Pannello solare | 0,87 s |
+| Pannello solare grande | 2,67 s |
+| Batteria | 1,07 s |
+| Batteria grande | 2,93 s |
 | Nodo T1 | 0,70 s |
 | Nodo T2 | 0,87 s |
 | Lampada | 0,73 s |
+| Contenitore | 2,27 s |
+| Deposito | 3,60 s |
+| Schermo di borsa | 2,82 s |
 
 Il tempo non comprende il volo: lo fai tu portando il drone nel raggio. Lo smontaggio va alla stessa velocità.
 
@@ -75,7 +91,7 @@ Col **tasto destro** (vedi [Comandi](Comandi)):
 | Un blocco o un nastro | Lo segna in rosso: il drone lo smonta e rimborsa man mano; gli oggetti dentro vanno persi |
 | Un blocco già segnato | Toglie il segno (solo con un clic singolo) |
 
-Il rettangolo del destro segna tutti i blocchi che tocca, cancella i piani e annulla i cantieri, una volta per blocco, ma non toglie mai un segno.
+Il rettangolo del destro segna tutti i blocchi che tocca, cancella i piani e annulla i cantieri, una volta per blocco, ma non toglie mai un segno. Sopra un cantiere di sostituzione (sotto), in attesa o già iniziato, lo annulla, rimette i blocchi vecchi e li segna da smontare: il rettangolo vuole togliere, non tornare indietro.
 
 ## Rimborsi
 
@@ -88,10 +104,33 @@ Il rettangolo del destro segna tutti i blocchi che tocca, cancella i piani e ann
 
 Il rimborso si calcola per ogni materiale e si arrotonda per eccesso: al 50% un Nastro T1, che costa 1 Ferro grezzo, restituisce 1 Ferro grezzo.
 
+## Sostituire piazzando sopra
+
+Come in Mindustry non serve smontare per potenziare: si piazza il blocco nuovo **sopra** quello vecchio. Il fantasma che sostituisce è **verde con un doppio contorno** (rosso con la X se rifiutato).
+
+| Cosa piazzi | Sopra cosa | Quando vale |
+|---|---|---|
+| Un blocco logistico 1×1: nastri di ogni tier (anche rinforzato e a pacchi), incrocio, router, selezionatori, overflow e underflow gate | Un altro blocco logistico 1×1 di **tipo diverso** | Sempre; il ponte e il ponte lungo non sostituiscono e non si sostituiscono (vedi [Logistica](Logistica#sostituire-un-blocco-logistico)) |
+| Un minatore: Minatore T1, Minatore T2, trapano a impatto | Minatori | Gli edifici tolti stanno **tutti dentro** l'impronta nuova e le altre celle sono libere |
+| Un forno: forno, fonderia avanzata | Forni | Come sopra |
+| Un generatore: generatore, generatore a combustione | Generatori | Come sopra |
+| Una batteria: batteria, batteria grande | Batterie | Come sopra |
+
+Per esempio il Minatore T2 sopra il T1 nella stessa impronta, il trapano a impatto 3×3 sopra un minatore 2×2 che ci sta dentro, la batteria grande sopra fino a nove batterie. Un edificio che sporge dall'impronta, una famiglia diversa (una lampada dentro l'impronta di una batteria grande, per esempio) o una cella occupata da altro rifiutano il piazzamento. Il nuovo blocco deve anche poter lavorare lì: il Minatore T1 sopra un T2 su un giacimento di titanio è rifiutato.
+
+- **Il drone apre un cantiere di sostituzione**, senza smontare prima; i blocchi vecchi lavorano finché il cantiere non parte. Con la costruzione istantanea (test e dev) la sostituzione è immediata.
+- **Si paga la differenza.** Per ogni materiale il costo nuovo meno quanto i blocchi tolti erano già costati (sommato su tutti); se i blocchi vecchi costavano di più, l'eccesso torna al CORE con la quota di rimborso della partita.
+- **Gli oggetti restano dove possono.** Il blocco nuovo tiene quello che accetta: un nastro fino alla sua capacità, un router un oggetto, un incrocio nella coda della loro direzione, la prima cella di un nastro a pacchi li impacchetta; un forno prende gli ingressi, i pezzi finiti che sa fare e il carbone, un generatore il combustibile che brucia, una batteria la **carica sommata** delle batterie tolte fino alla sua capacità. Il resto va al CORE; nessun pezzo si perde (un pacco che non ci sta va al CORE intero). La lavorazione o la combustione in corso ricominciano.
+- **I laser dei nodi** verso gli edifici tolti si perdono.
+- **Lo stesso blocco sopra se stesso non fa nulla**, anche con un'altra ricetta o un altro filtro. Un nastro dello stesso tipo girato lo gira subito e gratis.
+- **Annullare il cantiere** (destro) rimette tutti i blocchi tolti com'erano, gratis, con oggetti, filtro, turni, buffer, combustibile e carica; i laser dei nodi verso di loro no, vanno rifatti.
+- Il salvataggio a metà di un cantiere di sostituzione lo riprende com'era (salvataggi v23).
+
 ## Casi particolari
 
 - **Nastro accanto al CORE**: l'ultimo nastro di una linea (o di un clic) accanto al CORE è pianificato già rivolto verso il CORE.
-- **Nastro sopra nastro**: girarlo è gratis e immediato; cambiare tier apre un cantiere di sostituzione dove paghi solo la differenza (vedi [Logistica](Logistica)).
+- **Nastro sopra nastro**: girarlo è gratis e immediato; cambiare tier è una sostituzione (sopra). Un **doppio clic** su un nastro cambia tutto il suo percorso in un colpo (vedi [Logistica](Logistica#doppio-clic-su-un-nastro)).
+- **Trascinare una linea di nastri** sostituisce router, selezionatori e gate che attraversa, ma lascia gli incroci (vedi [Logistica](Logistica#sostituire-un-blocco-logistico)).
 - **Incrocio automatico**: il drone smonta il nastro e poi costruisce l'incrocio.
 
 ## Vedi anche

@@ -37,3 +37,4 @@ I collegamenti a specifiche e piani sono link relativi Markdown, validi sia in O
 - [2026-11-11 — Ricerca allargata, piano 1: oggetti, ricette e macchine](2026-11-11-ricerca-allargata-1.md)
 - [2026-11-11 — Ricerca allargata, piano 2: logistica ed energia](2026-11-11-ricerca-allargata-2.md)
 - [2026-11-11 — Ricerca allargata, piano 3: potenziamenti, premi e bilanciamento](2026-11-11-ricerca-allargata-3.md)
+- [2026-11-11 — Sostituzioni come Mindustry, percorso dei nastri e nastri simmetrici](2026-11-11-sostituzioni.md)

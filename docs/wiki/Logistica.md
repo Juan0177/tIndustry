@@ -30,7 +30,7 @@ In una cella di nastro stanno fino a **3 oggetti**, a 0,4 di cella l'uno dall'al
 
 I costi di sblocco sono in [Economia e Ricerca](Economia-e-Ricerca).
 
-I nastri hanno la forma **stretta** di Mindustry (la variante C): il binario occupa solo il mezzo della cella e le curve, le unioni e le T si leggono a colpo d'occhio. Incrocio, router, selezionatori, gate ed estrattore non hanno direzione e non si ruotano con `R`.
+I nastri hanno la forma **stretta** di Mindustry (la variante C): il binario occupa solo il mezzo della cella e le curve, le unioni e le T si leggono a colpo d'occhio. I due bordi del nastro sono uguali e specchiati, con la stessa luce (il rinforzato ha i rivetti da tutti e due i lati), così una curva a destra combacia come una a sinistra. Incrocio, router, selezionatori, gate ed estrattore non hanno direzione e non si ruotano con `R`.
 
 ## Curve, unioni e T
 
@@ -40,21 +40,37 @@ Un nastro prende oggetti da dietro e dai lati: da altri nastri e dagli edifici c
 - Ingresso dietro e di lato: è un'**unione**, le due linee diventano una.
 - Ingressi su entrambi i lati e niente dietro: il nastro si disegna a **T**.
 
-## Nastro sopra nastro
+## Sostituire un blocco logistico
 
-| Cosa piazzi sopra un nastro semplice | Cosa succede |
+Come in Mindustry, ogni blocco logistico 1×1 si cambia piazzandoci sopra un altro: nastri di ogni tier (rinforzato e a pacchi compresi), incrocio, router, selezionatori, overflow e underflow gate. Il ponte e il ponte lungo restano fuori, perché sono fatti di due celle.
+
+| Cosa piazzi sopra | Cosa succede |
 |---|---|
 | Lo stesso nastro, direzione diversa | Il nastro gira subito, gratis, e tiene i suoi oggetti |
-| Lo stesso nastro, stessa direzione | Niente |
-| Un nastro di un altro tipo (altro tier o il rinforzato) | Lo **sostituisce**: il drone apre un cantiere, paghi solo la **differenza** dei costi, il nastro nuovo tiene gli oggetti del vecchio; se il nastro vecchio costava di più, la parte in più torna al CORE con la quota di rimborso |
+| Lo stesso blocco (stessa direzione, o un blocco senza direzione) | Niente, anche con un altro filtro |
+| Un blocco logistico 1×1 di un altro tipo | Lo **sostituisce**: il drone apre un cantiere di sostituzione (con la costruzione istantanea avviene subito), paghi solo la **differenza** dei costi e se il vecchio costava di più la parte in più torna al CORE con la quota di rimborso |
 
-Annullare un cambio di tier col destro rimette il nastro vecchio con i suoi oggetti. Per potenziare una catena intera trascina con `Ctrl` dal primo all'ultimo nastro con il nuovo tier in mano: la linea segue la catena e ogni nastro tiene la sua direzione.
+Il blocco nuovo **tiene gli oggetti che ci stanno**: un nastro fino alla sua capacità, un router uno, un incrocio li mette nella coda della loro direzione, la prima cella di un nastro a pacchi li impacchetta; selezionatori e gate non ne tengono. Gli altri vanno al CORE, nessuno si perde; un pacco che non ci sta va al CORE intero. Un selezionatore nuovo nasce senza filtro. Il fantasma che sostituisce è **verde con un doppio contorno**.
+
+Annullare il cantiere col destro rimette il blocco vecchio com'era, con oggetti, filtro e turni; un rettangolo del destro lo annulla e segna il blocco vecchio da smontare.
+
+**Trascinando una linea di nastri**: gli incroci che attraversa restano (così ripassare col tier nuovo una linea che ne ha non li distrugge; un nastro piazzato da solo sopra un incrocio invece lo sostituisce); router, selezionatori e gate sulla linea vengono sostituiti dal nastro, e il selezionatore perde il filtro. Una linea di nastri normali trascinata attraverso una linea a pacchi la taglia: la cella attraversata diventa un nastro normale. Per potenziare una catena intera puoi anche trascinare con `Ctrl` dal primo all'ultimo nastro con il nuovo tier in mano: la linea segue la catena e ogni nastro tiene la sua direzione.
+
+## Doppio clic su un nastro
+
+Senza un blocco in mano, un **doppio clic** su un nastro (anche rinforzato o a pacchi) seleziona tutto il suo **percorso** e lo evidenzia:
+
+- in avanti segue la direzione finché la cella dopo è un nastro;
+- all'indietro risale finché **un solo** nastro porta nella cella (dove due linee si uniscono si ferma);
+- incroci, router, selezionatori, gate, ponti, edifici e CORE fermano il percorso e non vengono presi; un anello si prende una volta sola.
+
+Accanto al nastro cliccato compare una scheda col numero di celle e un pulsante per ogni nastro sbloccato, con icona, nome e **costo della differenza** per le celle da cambiare. Un clic sostituisce tutte le celle, ognuna con la sua direzione, come piazzandoci sopra quel nastro: le celle già di quel tipo si saltano, e il pulsante del nastro di cui sono già tutte è spento. `Esc`, un clic altrove, un blocco scelto in palette, un pannello che si apre o il percorso interrotto chiudono la scheda.
 
 ## Incrocio
 
 Come la *Junction* di Mindustry: un oggetto che entra da un lato esce dal lato opposto. Ogni direzione ha una coda di 6 oggetti e ogni oggetto ci mette 26 tick ad attraversarlo, quindi passano circa **13,8 oggetti al secondo** per direzione (un nastro espresso pieno scende a questo ritmo; i nastri base, T2 e rinforzati non rallentano). Le due linee non si mescolano e se un'uscita è bloccata l'altra direzione continua. Prende oggetti anche dagli edifici accanto, e accetta un oggetto solo se **dall'altra parte c'è un blocco** che può riceverlo.
 
-**Incrocio automatico.** Trascinando una linea di nastri che attraversa un nastro perpendicolare e prosegue oltre, in quella cella va un incrocio al posto del nastro: paghi l'incrocio e il nastro viene rimborsato come uno smontaggio. Succede solo dove l'incrocio fa lo stesso lavoro del nastro (un nastro dritto fra due pezzi di logistica, non accanto al CORE o a un edificio che lo alimenta, non su curve o T, non sull'ultima cella della linea né con un clic singolo). Annullare uno dei due piani li annulla entrambi. Se l'incrocio non è ancora sbloccato, il nastro attraversato gira nella direzione della linea e la linea attraversata vi entra di lato: diventa un'unione.
+**Incrocio automatico.** Trascinando una linea di nastri che attraversa un nastro perpendicolare e prosegue oltre, in quella cella va un incrocio al posto del nastro: paghi l'incrocio e il nastro viene rimborsato come uno smontaggio. Succede solo dove l'incrocio fa lo stesso lavoro del nastro (un nastro dritto fra due pezzi di logistica, non accanto al CORE o a un edificio che lo alimenta, non su curve o T, non sull'ultima cella della linea né con un clic singolo). Sopra un incrocio la linea passa e l'incrocio resta; sopra un ponte non cambia nulla; router, selezionatori e gate sulla linea vengono sostituiti (vedi sopra). Annullare uno dei due piani li annulla entrambi. Se l'incrocio non è ancora sbloccato, il nastro attraversato gira nella direzione della linea e la linea attraversata vi entra di lato: diventa un'unione.
 
 ## Router
 

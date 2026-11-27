@@ -37,9 +37,13 @@ L'anteprima rossa con la X ha il motivo scritto in basso:
 | C'è una parete | Spostati, o scavalcala con un ponte |
 | Acqua profonda | Costruisci sull'acqua bassa vicino alle rive, o scavalca con un ponte |
 | Non puoi costruire sul CORE | Spostati di una cella |
-| Cella occupata o non valida | C'è già un blocco, un piano o un cantiere |
+| Cella occupata o non valida | C'è già un blocco, un piano o un cantiere. Un blocco della stessa famiglia si sostituisce piazzandoci sopra solo se sta tutto dentro l'impronta nuova e le altre celle sono libere |
 | Serve il Minatore T2 per il titanio | Sblocca il Minatore T2 nella Ricerca |
 | … bloccato: sbloccalo in Ricerca (T) | Sbloccalo con `T` |
+
+## Come potenzio nastri, minatori e batterie?
+
+Piazza il blocco nuovo **sopra** quello vecchio, come in Mindustry: l'anteprima diventa verde con un doppio contorno e paghi solo la differenza. Vale fra tutti i blocchi logistici 1×1 (non i ponti) e dentro le famiglie minatori, forni, generatori e batterie. Per un'intera linea di nastri fai **doppio clic** su un nastro e scegli il tier nella scheda che compare. Vedi [Costruzione](Costruzione#sostituire-piazzando-sopra).
 
 ## Perché smontando non mi torna niente?
 

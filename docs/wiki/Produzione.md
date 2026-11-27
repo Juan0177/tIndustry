@@ -21,6 +21,8 @@ I blocchi che producono: minatori, trapano a impatto, forno, assemblatore, fonde
 
 I costi di sblocco sono in [Economia e Ricerca](Economia-e-Ricerca). Le costruzioni non costano soldi, solo materiali presi dal CORE; smontarle rende tutto. In Ricerca i potenziamenti **Minatori I** e **II** fanno andare tutti i minatori (T1, T2 e trapano) più veloci del 10% e del 20%, **Macchine I** e **II** forno, fonderia avanzata e assemblatore del 15% e del 30% (il livello 2 sostituisce il livello 1, vedi [I potenziamenti](Economia-e-Ricerca#i-potenziamenti)). La Ricetta dei circuiti è il premio del capitolo 3 della campagna.
 
+**Potenziare piazzando sopra.** Un minatore si sostituisce con un altro minatore (T1, T2, trapano a impatto) e un forno con un altro forno (forno, fonderia avanzata), piazzandolo sopra come in Mindustry: gli edifici vecchi devono stare tutti dentro l'impronta nuova, paghi solo la differenza, il forno nuovo tiene gli ingressi, i pezzi finiti e il carbone che accetta e il resto va al CORE. Regole complete in [Costruzione](Costruzione#sostituire-piazzando-sopra).
+
 ## Come entrano ed escono gli oggetti
 
 - **Entrata**: un nastro che punta dentro il blocco gli consegna gli oggetti. Il blocco accetta solo quello che usa (ingredienti delle sue ricette, carbone come combustibile): un oggetto che non gli serve resta fermo sul nastro e lo blocca.
