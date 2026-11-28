@@ -101,6 +101,10 @@ public partial class World
         return true;
     }
 
+    /// <summary>True when the filter card is open on the block with a filter covering <paramref name="cell"/>.</summary>
+    private bool FilterPanelOpenOn(GridPosition cell) =>
+        _filterPanel is { IsOpen: true, Tile: { } tile } && TryGetFilterBlock(cell, out var anchor, out _, out _) && anchor == tile;
+
     /// <summary>Side in cells of the block with a filter on <paramref name="anchor"/> (the market screen is 2×2).</summary>
     private int FilterBlockSize(GridPosition anchor) =>
         _view?.MarketScreen is { } screen && screen.Position == anchor ? MarketScreen.Size : 1;
@@ -161,6 +165,206 @@ public partial class World
         }
 
         _filterPanel.PlaceNear(top, bottom);
+    }
+
+    /// <summary>The card of a belt path selected with a double click (<see cref="BeltPathPanel"/>), under the panels.</summary>
+    private void EnsureBeltPathPanel()
+    {
+        var hudRoot = UiRoot;
+        _beltPathPanel = hudRoot.GetNodeOrNull<BeltPathPanel>("BeltPathPanel");
+        if (_beltPathPanel is null)
+        {
+            _beltPathPanel = new BeltPathPanel { Name = "BeltPathPanel" };
+            hudRoot.AddChild(_beltPathPanel);
+        }
+
+        _beltPathPanel.ReplaceChosen += ReplaceBeltPath;
+    }
+
+    // What the belt path card's options were built from: each cell's conveyor and whether each conveyor is unlocked
+    // (in the content's order). Compared every frame with plain loops, so the options are rebuilt only when they change.
+    private ConveyorDefinition?[] _beltPathDefinitions = [];
+    private bool[] _beltPathUnlocked = [];
+
+    /// <summary>The cells a path is made of: belts of any tier and stack conveyors, nothing else (<see cref="BeltPath"/>).</summary>
+    private static bool IsPathBelt(BeltGridCell cell) => cell.Kind is LogisticsKind.Belt or LogisticsKind.Stack;
+
+    /// <summary>
+    /// A double click with no block selected on a belt (<see cref="LogisticsKind.Belt"/> or <see cref="LogisticsKind.Stack"/>):
+    /// its whole path (<see cref="BeltPath.Walk"/>) is selected and its card opens by the cell. False anywhere else (the
+    /// double click then is two clicks, as before).
+    /// </summary>
+    private bool TryOpenBeltPath(GridPosition cell)
+    {
+        if (_beltPathPanel is null || _view is null || PanelOpen || !GameInPlay || !HudVisible || _tool != BuildTool.None)
+        {
+            return false;
+        }
+
+        var cells = BeltPath.Walk(_view.Belts, cell);
+        if (cells.Count == 0)
+        {
+            return false;
+        }
+
+        _filterPanel?.Close(); // one card at a time
+        _selectedNode = null;
+        BeltPathInputsChanged(cells);
+        _beltPathPanel.Open(cell, cells, BeltPathOptions(cells), _view.Content);
+        SyncBeltPathPanel();
+        return true;
+    }
+
+    /// <summary>
+    /// One option per unlocked belt, in the content's order: what replacing the path's cells that are not of it costs
+    /// (<see cref="Construction.ReplacementDifference"/> over <see cref="IGameView.ReplacedBy"/>, the simulation's own
+    /// rule) and how many cells it would replace (a planned cell is not).
+    /// </summary>
+    private List<BeltPathOption> BeltPathOptions(IReadOnlyList<GridPosition> cells)
+    {
+        var options = new List<BeltPathOption>();
+        if (_view is null)
+        {
+            return options;
+        }
+
+        foreach (var conveyor in _view.Content.Conveyors)
+        {
+            if (conveyor.Kind is not (LogisticsKind.Belt or LogisticsKind.Stack) || !_view.IsStructureUnlocked(conveyor.Id))
+            {
+                continue;
+            }
+
+            var replacements = new List<(BuildSpec Spec, IReadOnlyList<BuildSpec> Replaced)>();
+            foreach (var cell in cells)
+            {
+                if (!_view.Belts.TryGetValue(cell, out var belt) || belt.Definition.Id == conveyor.Id)
+                {
+                    continue;
+                }
+
+                var spec = new BuildSpec(conveyor.Id, null, cell, belt.Direction);
+                if (_view.ReplacedBy(spec) is { Count: > 0 } replaced)
+                {
+                    replacements.Add((spec, replaced));
+                }
+            }
+
+            options.Add(new BeltPathOption(conveyor.Id, Construction.ReplacementDifference(_view.Content, replacements),
+                replacements.Count));
+        }
+
+        return options;
+    }
+
+    /// <summary>
+    /// True when the path's conveyors or the unlocked conveyors differ from the last call (the first call on a new path
+    /// too); the call remembers them. No allocation unless the path's length or the content changes.
+    /// </summary>
+    private bool BeltPathInputsChanged(IReadOnlyList<GridPosition> cells)
+    {
+        if (_view is null)
+        {
+            return false;
+        }
+
+        var changed = false;
+        if (_beltPathDefinitions.Length != cells.Count)
+        {
+            _beltPathDefinitions = new ConveyorDefinition?[cells.Count];
+            changed = true;
+        }
+
+        for (var i = 0; i < cells.Count; i++)
+        {
+            var definition = _view.Belts.TryGetValue(cells[i], out var belt) ? belt.Definition : null;
+            if (!ReferenceEquals(definition, _beltPathDefinitions[i]))
+            {
+                _beltPathDefinitions[i] = definition;
+                changed = true;
+            }
+        }
+
+        var conveyors = _view.Content.Conveyors;
+        if (_beltPathUnlocked.Length != conveyors.Count)
+        {
+            _beltPathUnlocked = new bool[conveyors.Count];
+            changed = true;
+        }
+
+        for (var i = 0; i < conveyors.Count; i++)
+        {
+            var unlocked = _view.IsStructureUnlocked(conveyors[i].Id);
+            if (unlocked != _beltPathUnlocked[i])
+            {
+                _beltPathUnlocked[i] = unlocked;
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// The card's choice: one <see cref="PlaceBelt"/> per cell of the path not already of <paramref name="conveyorId"/>,
+    /// each with its own direction (a replacement, <see cref="BeltOverBelt.Replace"/>), sent as a dragged line is: the
+    /// refusals of the cells that cannot change say why once.
+    /// </summary>
+    private void ReplaceBeltPath(IReadOnlyList<GridPosition> cells, string conveyorId)
+    {
+        if (_view is null || !GameInPlay)
+        {
+            return;
+        }
+
+        _lineToasts.Clear();
+        foreach (var cell in cells)
+        {
+            if (_view.Belts.TryGetValue(cell, out var belt) && IsPathBelt(belt) && belt.Definition.Id != conveyorId)
+            {
+                SubmitCommand(new PlaceBelt(LocalPlayer, cell, belt.Direction, conveyorId), quietWhenBlocked: true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Per frame: the belt path card follows the cell it was opened on, its buttons follow the path's belts and the
+    /// unlocked ones; it closes when a cell of the path is no longer a belt, another tool is in hand, a panel covers the
+    /// game, the HUD is hidden or the cell leaves the screen.
+    /// </summary>
+    private void SyncBeltPathPanel()
+    {
+        if (_beltPathPanel is not { IsOpen: true, StartCell: { } anchor })
+        {
+            return;
+        }
+
+        var cells = _beltPathPanel.Cells;
+        if (_view is null || !HudVisible || PanelOpen || _tool != BuildTool.None
+            || cells.Any(c => !_view.Belts.TryGetValue(c, out var belt) || !IsPathBelt(belt)))
+        {
+            _beltPathPanel.Close();
+            return;
+        }
+
+        if (BeltPathInputsChanged(cells))
+        {
+            _beltPathPanel.SetOptions(BeltPathOptions(cells));
+        }
+
+        // World → viewport (camera) → HUD root units, as the filter card.
+        var canvas = GetViewport().GetCanvasTransform();
+        var scale = UiScale.Factor;
+        var top = canvas * new Vector2((anchor.X + 0.5f) * TileSize, anchor.Y * TileSize) / scale;
+        var bottom = canvas * new Vector2((anchor.X + 0.5f) * TileSize, (anchor.Y + 1) * TileSize) / scale;
+        var area = UiRoot.Size;
+        if (bottom.Y < 0f || top.Y > area.Y || top.X < 0f || top.X > area.X)
+        {
+            _beltPathPanel.Close(); // the cell left the screen: the card is not pinned to an edge
+            return;
+        }
+
+        _beltPathPanel.PlaceNear(top, bottom);
     }
 
     private void EnsureResearchPanel()

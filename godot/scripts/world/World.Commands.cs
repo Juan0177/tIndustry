@@ -33,6 +33,7 @@ public partial class World
         }
 
         _filterPanel?.Close(); // its block belonged to the old game
+        _beltPathPanel?.Close(); // and its belts too
         EndJackpotSequence(aborted: true); // the sequence belonged to the old game too
         _jackpotPending = null;
         _jackpotResultFrom = null;
@@ -238,9 +239,9 @@ public partial class World
 
     private int StructureCount() => _view is null
         ? 0
-        : _view.Belts.Count + _view.Miners.Count + _view.Smelters.Count + _view.Assemblers.Count
+        : _view.Belts.Count + _view.Miners.Count + _view.Smelters.Count + _view.Assemblers.Count + _view.Machines.Count
             + _view.Generators.Count + _view.Extractors.Count + _view.PowerNodes.Count + _view.Lamps.Count
-            + _view.Batteries.Count + _view.Storages.Count + _view.CoreTiles.Count + (_view.MarketScreen is null ? 0 : 1);
+            + _view.Batteries.Count + _view.SolarPanels.Count + _view.Storages.Count + _view.CoreTiles.Count + (_view.MarketScreen is null ? 0 : 1);
 
     private void OnCommandRejected(SimCommand command, Refusal reason)
     {
@@ -393,6 +394,7 @@ public partial class World
 
         _mercato?.Close(); // the scene is in the world: the result stays in the Mercato's status line
         _filterPanel?.Close();
+        _beltPathPanel?.Close();
         CancelDrags();
         _hover = null; // no ghost, tooltip or hover hint over the scene
         GetViewport().GuiReleaseFocus(); // Space must reach the pause, not the «Vendi tutto» button

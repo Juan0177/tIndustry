@@ -5,8 +5,8 @@ namespace TIndustry.Godot;
 
 /// <summary>
 /// Immediate-mode drawing over the terrain chunks (<see cref="TerrainChunks"/>): grid, map border, deposits; and on
-/// the placement overlay above the world: the placement ghost (<see cref="PlacementPreview"/>), the bridge span and,
-/// while a block is selected, the drone's build range.
+/// the placement overlay above the world: the placement ghost (<see cref="PlacementPreview"/>), the bridge span, the
+/// belt path selected with a double click and, while a block is selected, the drone's build range.
 /// </summary>
 public partial class World
 {
@@ -44,6 +44,11 @@ public partial class World
             DrawDroneRange(canvas);
         }
 
+        if (_view is not null && _beltPathPanel is { IsOpen: true } pathCard)
+        {
+            DrawBeltPathSelection(canvas, pathCard.Cells);
+        }
+
         if (_view is not null
             && _hover is { } hover
             && hover.X >= 0 && hover.Y >= 0
@@ -70,7 +75,7 @@ public partial class World
             return;
         }
 
-        var radius = _view!.Content.UnitForTier(_view.CoreTier).BuildRange * TileSize;
+        var radius = _view!.EffectiveUnit.BuildRange * TileSize;
         canvas.DrawCircle(centre, radius, UiColors.RaggioDrone with { A = 0.04f });
         var under = UiColors.SottoSegno;
         for (var i = 0; i < DroneRangeSegments; i += 2)
@@ -83,6 +88,28 @@ public partial class World
             }
 
             canvas.DrawLine(from, to, UiColors.RaggioDrone with { A = 0.75f }, 3f);
+        }
+    }
+
+    /// <summary>
+    /// The belt path selected with a double click, while its card is open: each cell filled faintly and outlined in
+    /// <see cref="UiColors.SelezioneNastro"/> (over the dark under-stroke in the high-contrast variant).
+    /// </summary>
+    private void DrawBeltPathSelection(CanvasItem canvas, IReadOnlyList<GridPosition> cells)
+    {
+        var colour = UiColors.SelezioneNastro;
+        var under = UiColors.SottoSegno;
+        var width = PlacementPreview.OutlineWidth;
+        foreach (var cell in cells)
+        {
+            var rect = new Rect2(cell.X * TileSize, cell.Y * TileSize, TileSize, TileSize).Grow(-width);
+            canvas.DrawRect(rect, colour with { A = 0.16f });
+            if (under.A > 0f)
+            {
+                canvas.DrawRect(rect, under, filled: false, width: width + 4f);
+            }
+
+            canvas.DrawRect(rect, colour, filled: false, width: width);
         }
     }
 
@@ -216,8 +243,8 @@ public partial class World
     }
 
     private readonly HashSet<GridPosition> _buildingTiles = [];
-    private readonly long[] _buildingTilesKey = new long[18];
-    private readonly long[] _structureKey = new long[18];
+    private readonly long[] _buildingTilesKey = new long[22];
+    private readonly long[] _structureKey = new long[22];
     private IGameView? _buildingTilesView;
 
     /// <summary>
@@ -247,7 +274,7 @@ public partial class World
             _buildingTiles.UnionWith(miner.OccupiedTiles());
         }
 
-        foreach (var crafter in view.Smelters.Concat(view.Assemblers))
+        foreach (var crafter in view.Smelters.Concat(view.Assemblers).Concat(view.Machines))
         {
             _buildingTiles.UnionWith(crafter.OccupiedTiles());
         }
@@ -274,7 +301,12 @@ public partial class World
 
         foreach (var battery in view.Batteries)
         {
-            _buildingTiles.Add(battery.Position);
+            _buildingTiles.UnionWith(battery.OccupiedTiles());
+        }
+
+        foreach (var panel in view.SolarPanels)
+        {
+            _buildingTiles.UnionWith(panel.OccupiedTiles());
         }
 
         return _buildingTiles;
@@ -318,6 +350,13 @@ public partial class World
 
         Add(view.Assemblers.Count, max);
         max = 0;
+        foreach (var c in view.Machines)
+        {
+            max = Math.Max(max, c.Id);
+        }
+
+        Add(view.Machines.Count, max);
+        max = 0;
         foreach (var g in view.Generators)
         {
             max = Math.Max(max, g.Id);
@@ -352,6 +391,13 @@ public partial class World
         }
 
         Add(view.Batteries.Count, max);
+        max = 0;
+        foreach (var p in view.SolarPanels)
+        {
+            max = Math.Max(max, p.Id);
+        }
+
+        Add(view.SolarPanels.Count, max);
     }
 
     /// <summary>Cell size on screen from which deposits show their ore icon instead of plain colour.</summary>
@@ -386,7 +432,8 @@ public partial class World
 
     /// <summary>
     /// The ghost of the line from the drag's anchor (or of the block under the cursor without a drag): one
-    /// <see cref="PlacementPreview"/> per cell, red where the line foresees a refusal, the bridge's span for a bridge.
+    /// <see cref="PlacementPreview"/> per cell, red where the line foresees a refusal, green over the blocks it would
+    /// replace (<see cref="IGameView.ReplacedBy"/>), the bridge's span for a bridge.
     /// </summary>
     private void DrawGhost(CanvasItem canvas, GridPosition hover)
     {
@@ -405,10 +452,11 @@ public partial class World
 
             var spec = GhostSpec(command);
             var valid = placement.Refusal is null;
+            var replace = valid && !KeepsJunction(command) && _view.ReplacedBy(spec).Count > 0;
             var rect = new Rect2(placement.Cell.X * TileSize, placement.Cell.Y * TileSize, size * TileSize, size * TileSize);
             PlacementPreview.Draw(canvas, spec.StructureId, rect, placement.Direction, turnSprite: spec.Kind is null,
-                arrow: PlacementPreview.HasDirection(spec.Kind), valid);
-            if (spec.Kind == BuildingKind.Bridge)
+                arrow: PlacementPreview.HasDirection(spec.Kind), valid, replace: replace);
+            if (BuildSpec.IsBridge(spec.Kind))
             {
                 DrawBridgeGhost(canvas, spec, refused: !valid);
             }
@@ -439,14 +487,33 @@ public partial class World
         }
     }
 
-    /// <summary>What a line command builds: a crossing shows the junction when the simulation would make one.</summary>
+    /// <summary>
+    /// What a line command builds: a plain belt's crossing shows the junction when the simulation would make one, or the
+    /// junction it goes through and keeps (<see cref="KeepsJunction"/>).
+    /// </summary>
     private BuildSpec GhostSpec(SimCommand command) => command switch
     {
-        PlaceBelt { Crossing: true } crossing when _view!.BeltCrossingAt(crossing.Position, crossing.Direction) == BeltCrossing.Junction
+        PlaceBelt crossing when KeepsJunction(crossing)
+            || (CrossesAsBelt(crossing) && _view!.BeltCrossingAt(crossing.Position, crossing.Direction) == BeltCrossing.Junction)
             => BuildSpec.FromCommand(new PlaceBuilding(LocalPlayer, BuildingKind.Junction, crossing.Position, crossing.Direction)),
         PlaceBelt belt => BuildSpec.FromCommand(belt),
         _ => BuildSpec.FromCommand((PlaceBuilding)command)
     };
+
+    /// <summary>A dragged line of plain belts crosses; a stack conveyor never does (as in <c>SimHost.ApplyPlaceBelt</c>).</summary>
+    private bool CrossesAsBelt(PlaceBelt command) =>
+        command.Crossing && _view!.Content.FindConveyor(command.ConveyorId)?.Kind == LogisticsKind.Belt;
+
+    /// <summary>
+    /// The crossing goes on through the junction already on its cell and leaves it there (<c>SimHost.ApplyPlaceBelt</c>):
+    /// nothing is replaced, so the ghost draws the kept junction with no replacement outline.
+    /// </summary>
+    private bool KeepsJunction(SimCommand command) =>
+        command is PlaceBelt belt
+        && CrossesAsBelt(belt)
+        && _view!.Belts.TryGetValue(belt.Position, out var under)
+        && under.Kind == LogisticsKind.Junction
+        && _view.BeltOverBeltAt(belt.Position, belt.Direction, belt.ConveyorId) != BeltOverBelt.None;
 
     /// <summary>Building kind the tool places (null for belts and the cursor).</summary>
     private static BuildingKind? KindOf(BuildTool tool) => tool switch
@@ -471,21 +538,38 @@ public partial class World
         BuildTool.CoreFoundation => BuildingKind.CoreFoundation,
         BuildTool.CoreNucleus => BuildingKind.CoreNucleus,
         BuildTool.MarketScreen => BuildingKind.MarketScreen,
+        BuildTool.SmelterAdvanced => BuildingKind.SmelterAdvanced,
+        BuildTool.GraphitePress => BuildingKind.GraphitePress,
+        BuildTool.Separator => BuildingKind.Separator,
+        BuildTool.Plasticizer => BuildingKind.Plasticizer,
+        BuildTool.ImpactDrill => BuildingKind.ImpactDrill,
+        BuildTool.OverflowGate => BuildingKind.OverflowGate,
+        BuildTool.UnderflowGate => BuildingKind.UnderflowGate,
+        BuildTool.BridgeLong => BuildingKind.BridgeLong,
+        BuildTool.Solar => BuildingKind.Solar,
+        BuildTool.SolarLarge => BuildingKind.SolarLarge,
+        BuildTool.CombustionGenerator => BuildingKind.CombustionGenerator,
+        BuildTool.BatteryLarge => BuildingKind.BatteryLarge,
         _ => null
     };
 
     /// <summary>Footprint edge of the block the current tool places.</summary>
     private int GhostSize() => _tool switch
     {
-        BuildTool.Miner or BuildTool.MinerAdvanced => Miner.Size,
+        BuildTool.Miner or BuildTool.MinerAdvanced => Miner.T1Size,
         BuildTool.Smelter => Crafter.Size,
         BuildTool.Assembler => Crafter.Size,
-        BuildTool.Generator => Generator.Size,
+        BuildTool.SmelterAdvanced or BuildTool.GraphitePress or BuildTool.Separator or BuildTool.Plasticizer => Crafter.Size,
+        BuildTool.ImpactDrill => Miner.ImpactDrillSize,
+        BuildTool.Generator or BuildTool.CombustionGenerator => Generator.Size,
+        BuildTool.BatteryLarge => Battery.LargeSize,
         BuildTool.PowerNode => 1,
         BuildTool.PowerNodeT2 => 2,
         BuildTool.Extractor => Extractor.Size,
         BuildTool.Container or BuildTool.Vault => StorageBlock.SizeOf(KindOf(_tool)),
         BuildTool.MarketScreen => MarketScreen.Size,
+        BuildTool.Solar => SolarPanel.SmallSize,
+        BuildTool.SolarLarge => SolarPanel.LargeSize,
         BuildTool.CoreFoundation or BuildTool.CoreNucleus when _view is not null
             => _view.Content.CoreTiers[BuildSpec.CoreTierOf(KindOf(_tool))].Size,
         _ => 1

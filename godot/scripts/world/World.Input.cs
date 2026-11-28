@@ -86,6 +86,7 @@ public partial class World
         BuildTool.BeltFast => Hud.ToolKind.BeltFast,
         BuildTool.BeltExpress => Hud.ToolKind.BeltExpress,
         BuildTool.BeltArmored => Hud.ToolKind.BeltArmored,
+        BuildTool.BeltStack => Hud.ToolKind.BeltStack,
         BuildTool.Extractor => Hud.ToolKind.Extractor,
         BuildTool.PowerNode => Hud.ToolKind.PowerNode,
         BuildTool.PowerNodeT2 => Hud.ToolKind.PowerNodeT2,
@@ -96,6 +97,18 @@ public partial class World
         BuildTool.CoreFoundation => Hud.ToolKind.CoreFoundation,
         BuildTool.CoreNucleus => Hud.ToolKind.CoreNucleus,
         BuildTool.MarketScreen => Hud.ToolKind.MarketScreen,
+        BuildTool.SmelterAdvanced => Hud.ToolKind.SmelterAdvanced,
+        BuildTool.GraphitePress => Hud.ToolKind.GraphitePress,
+        BuildTool.Separator => Hud.ToolKind.Separator,
+        BuildTool.Plasticizer => Hud.ToolKind.Plasticizer,
+        BuildTool.ImpactDrill => Hud.ToolKind.ImpactDrill,
+        BuildTool.OverflowGate => Hud.ToolKind.OverflowGate,
+        BuildTool.UnderflowGate => Hud.ToolKind.UnderflowGate,
+        BuildTool.BridgeLong => Hud.ToolKind.BridgeLong,
+        BuildTool.Solar => Hud.ToolKind.Solar,
+        BuildTool.SolarLarge => Hud.ToolKind.SolarLarge,
+        BuildTool.CombustionGenerator => Hud.ToolKind.CombustionGenerator,
+        BuildTool.BatteryLarge => Hud.ToolKind.BatteryLarge,
         _ => Hud.ToolKind.None
     };
 
@@ -116,6 +129,7 @@ public partial class World
         Hud.ToolKind.BeltFast => BuildTool.BeltFast,
         Hud.ToolKind.BeltExpress => BuildTool.BeltExpress,
         Hud.ToolKind.BeltArmored => BuildTool.BeltArmored,
+        Hud.ToolKind.BeltStack => BuildTool.BeltStack,
         Hud.ToolKind.Extractor => BuildTool.Extractor,
         Hud.ToolKind.PowerNode => BuildTool.PowerNode,
         Hud.ToolKind.PowerNodeT2 => BuildTool.PowerNodeT2,
@@ -126,6 +140,18 @@ public partial class World
         Hud.ToolKind.CoreFoundation => BuildTool.CoreFoundation,
         Hud.ToolKind.CoreNucleus => BuildTool.CoreNucleus,
         Hud.ToolKind.MarketScreen => BuildTool.MarketScreen,
+        Hud.ToolKind.SmelterAdvanced => BuildTool.SmelterAdvanced,
+        Hud.ToolKind.GraphitePress => BuildTool.GraphitePress,
+        Hud.ToolKind.Separator => BuildTool.Separator,
+        Hud.ToolKind.Plasticizer => BuildTool.Plasticizer,
+        Hud.ToolKind.ImpactDrill => BuildTool.ImpactDrill,
+        Hud.ToolKind.OverflowGate => BuildTool.OverflowGate,
+        Hud.ToolKind.UnderflowGate => BuildTool.UnderflowGate,
+        Hud.ToolKind.BridgeLong => BuildTool.BridgeLong,
+        Hud.ToolKind.Solar => BuildTool.Solar,
+        Hud.ToolKind.SolarLarge => BuildTool.SolarLarge,
+        Hud.ToolKind.CombustionGenerator => BuildTool.CombustionGenerator,
+        Hud.ToolKind.BatteryLarge => BuildTool.BatteryLarge,
         _ => BuildTool.None
     };
 
@@ -282,6 +308,10 @@ public partial class World
                 {
                     _filterPanel.Close(); // Esc first closes the filter card, then drops a node, then goes Home
                 }
+                else if (_beltPathPanel?.IsOpen == true)
+                {
+                    _beltPathPanel.Close(); // the belt path card as the filter card
+                }
                 else if (_selectedNode is not null)
                 {
                     _selectedNode = null; // Esc first drops the selected node, then goes Home
@@ -414,6 +444,23 @@ public partial class World
                 {
                     if (_tool == BuildTool.None)
                     {
+                        // A double click on a belt selects its path (the first click of the two was an ordinary click,
+                        // harmless on a belt: it closed the cards and dropped the selected node). Elsewhere it is a click.
+                        if (mouse.DoubleClick && TryOpenBeltPath(cell))
+                        {
+                            StopHandMining();
+                            GetViewport().SetInputAsHandled();
+                            return;
+                        }
+
+                        // The second click of a double click on a block whose filter card the first click opened
+                        // leaves the card open (as a click it would close it again).
+                        if (mouse.DoubleClick && FilterPanelOpenOn(cell))
+                        {
+                            GetViewport().SetInputAsHandled();
+                            return;
+                        }
+
                         // No block selected: held on a free deposit the drone mines it, else a click selects on release.
                         BeginWorldClick(cell, mouse.Position);
                         GetViewport().SetInputAsHandled();
@@ -561,6 +608,7 @@ public partial class World
         if (!occupied && refusal is not (RefusalCode.MiningNoDeposit or RefusalCode.MiningCovered))
         {
             _filterPanel?.Close();
+            _beltPathPanel?.Close();
             _selectedNode = null;
             _handMining = true;
             SubmitCommand(new SetMining(LocalPlayer, cell));
@@ -624,6 +672,7 @@ public partial class World
         _miningHeldOutOfRange = null;
         _clickDown = null; // held: mining, not a click
         _filterPanel?.Close();
+        _beltPathPanel?.Close();
         _selectedNode = null;
         _handMining = true;
         SubmitCommand(new SetMining(LocalPlayer, held.Cell));
@@ -651,8 +700,9 @@ public partial class World
     /// laser toggled (<see cref="TogglePowerLink"/>; a refusal is the usual toast), another node out of reach is selected
     /// instead, the node itself or anything else drops the selection. Without one, a click on a node selects it.
     /// A click on a sorter, an inverted sorter, an extractor or the market screen opens its filter card instead
-    /// (Mindustry's configuration; the same block again closes it); a click anywhere else closes the card. The block's information is the hover
-    /// tooltip (sites, power networks).
+    /// (Mindustry's configuration; the same block again closes it); a click anywhere else closes the card. Any click
+    /// closes the belt path card (a double click on a belt opens it, <see cref="TryOpenBeltPath"/>). The block's
+    /// information is the hover tooltip (sites, power networks).
     /// </summary>
     private void OnBlockClick(GridPosition cell)
     {
@@ -660,6 +710,8 @@ public partial class World
         {
             return;
         }
+
+        _beltPathPanel?.Close();
         if (TryGetFilterBlock(cell, out var anchor, out var structureId, out var filter))
         {
             _selectedNode = null;

@@ -23,6 +23,7 @@ Non c'è più il cursore da attivare: se non hai un blocco in mano, il clic sini
 | Azione | Effetto |
 |---|---|
 | Clic su un blocco | Lo seleziona: le informazioni sono quelle del suggerimento al passaggio del mouse. Se ha una configurazione, la apre: il filtro di selezionatori ed estrattori (icone degli oggetti e **Nessuno**; `Esc` lo chiude) o i laser di un nodo (poi clic su un blocco di corrente per collegarlo o scollegarlo) |
+| **Doppio clic** su un nastro | Seleziona tutto il percorso di nastri dalla prima all'ultima cella e apre accanto una scheda con un pulsante per ogni nastro sbloccato (icona, nome, costo della differenza): un clic sostituisce tutto il percorso. `Esc` o un clic altrove la chiudono (vedi [Logistica](Logistica#doppio-clic-su-un-nastro)) |
 | Clic **tenuto** su un giacimento | Il drone scava a mano finché il tasto è giù (vedi [Produzione](Produzione#scavo-a-mano)) |
 | Clic destro, o trascinato | Cancella un piano o smonta (vedi sotto) |
 | `Q` | Sceglie il blocco (o il cantiere) sotto il cursore, con la sua direzione; usa il tasto fisico, quindi sta nello stesso punto anche su una tastiera AZERTY |
@@ -44,7 +45,7 @@ La palette sta in basso a destra: a destra le categorie (Logistica, Produzione, 
 | `9` | Nastro ponte |
 | `Esc`, `` ` `` o clic destro | Deseleziona il blocco |
 
-Gli altri blocchi (Nastro T2, Nastro T3, Nastro rinforzato, Minatore T2, Estrattore, Nodi, Lampada, magazzini) si scelgono dalla palette. Un tasto di un blocco non ancora sbloccato dà un avviso.
+Gli altri blocchi (Nastro T2, Nastro T3, Nastro rinforzato, nastro a pacchi, selezionatore invertito, overflow e underflow gate, ponte lungo, Minatore T2, trapano a impatto, Estrattore, fonderia avanzata, pressa grande, separatore, plastificatore, generatore a combustione, pannelli solari, Nodi, batterie, Lampada, magazzini, schermo di borsa) si scelgono dalla palette. Un tasto di un blocco non ancora sbloccato dà un avviso.
 
 ## Piazzare
 
@@ -53,6 +54,7 @@ Con un blocco scelto, il clic sinistro piazza. Il drone costruisce solo i piani 
 | Azione | Effetto |
 |---|---|
 | Clic sinistro | Pianifica il blocco nella cella |
+| Clic sopra un blocco che si può sostituire | Lo sostituisce, come in Mindustry: fantasma **verde con un doppio contorno**, paghi solo la differenza (vedi [Costruzione](Costruzione#sostituire-piazzando-sopra)) |
 | Trascina col sinistro | Mostra l'anteprima dall'ancora al cursore; i piani partono tutti al **rilascio** |
 | `R` | Ruota il blocco in mano |
 | Rotellina, con un blocco orientabile in mano | Ruota come `R` (su in senso orario, giù al contrario); senza un blocco orientabile zooma |
@@ -60,9 +62,9 @@ Con un blocco scelto, il clic sinistro piazza. Il drone costruisce solo i piani 
 | `Ctrl` durante il trascinamento (nastri) | Segue la catena di nastri esistente o fa un percorso a scalini attorno agli ostacoli |
 | `Esc` o destro durante il trascinamento | Annulla la linea (il blocco resta in mano) |
 
-Sono orientabili: nastri, ponte, assemblatore. Incrocio, router, selezionatori ed estrattore non hanno direzione: `R` e la rotellina non li girano. Il filtro non si sceglie con un tasto ma col clic sul blocco già piazzato, senza blocco in mano.
+Sono orientabili: nastri (anche a pacchi), ponti, assemblatore. Incrocio, router, selezionatori, gate ed estrattore non hanno direzione: `R` e la rotellina non li girano. Il filtro non si sceglie con un tasto ma col clic sul blocco già piazzato, senza blocco in mano.
 
-**Come si comporta il trascinamento.** Nastri, incroci, router e selezionatori fanno una retta lungo l'asse più lungo fra orizzontale e verticale; ogni altro blocco è uno solo, sull'ancora, girato verso il cursore. Ogni nastro guarda il successivo; l'ultimo prende la direzione del nastro su cui finisce e, accanto al CORE, guarda il CORE. Le sagome rosse sono celle rifiutate: non partono. Anche un pannello che si apre, la finestra che perde il fuoco o un rilascio fuori dalla finestra annullano la linea senza piazzare nulla.
+**Come si comporta il trascinamento.** Nastri (anche a pacchi), incroci, router, selezionatori e gate fanno una retta lungo l'asse più lungo fra orizzontale e verticale; ogni altro blocco è uno solo, sull'ancora, girato verso il cursore. Ogni nastro guarda il successivo; l'ultimo prende la direzione del nastro su cui finisce e, accanto al CORE, guarda il CORE. Le sagome rosse sono celle rifiutate: non partono. Anche un pannello che si apre, la finestra che perde il fuoco o un rilascio fuori dalla finestra annullano la linea senza piazzare nulla.
 
 ## Smontare e annullare
 
@@ -71,7 +73,7 @@ Sono orientabili: nastri, ponte, assemblatore. Incrocio, router, selezionatori e
 | Clic destro su un piano | Lo cancella (anche se è fuori raggio) |
 | Clic destro su un cantiere | Lo annulla: il drone restituisce quanto speso |
 | Clic destro su un blocco o un nastro | Lo segna in rosso per lo smontaggio; un secondo clic toglie il segno |
-| Trascina col destro | Rettangolo rosso (al massimo 64 celle per lato): al rilascio segna tutti i blocchi dentro e cancella piani e cantieri; non toglie mai un segno |
+| Trascina col destro | Rettangolo rosso (al massimo 64 celle per lato): al rilascio segna tutti i blocchi dentro e cancella piani e cantieri; non toglie mai un segno. Un cantiere di sostituzione si annulla e i blocchi vecchi tornano, segnati da smontare |
 
 Il clic destro **senza** blocco in mano smonta; con un blocco in mano lo deseleziona (e durante un trascinamento annulla la linea).
 
@@ -83,7 +85,7 @@ Il clic destro **senza** blocco in mano smonta; con un blocco in mano lo deselez
 | `M` | Mercato (`M` o `Esc` chiude) |
 | `G` | Campagna, scelta del livello (`G` o `Esc` chiude) |
 | `I` | Impostazioni |
-| `Esc` senza blocco in mano | Salva la Continua e apre la Home; la partita si ferma finché non premi **Riprendi** (o di nuovo `Esc`) |
+| `Esc` senza blocco in mano | Chiude prima il filtro, la scheda del percorso di nastri o il nodo aperti; se non ce n'è, salva la Continua e apre la Home; la partita si ferma finché non premi **Riprendi** (o di nuovo `Esc`) |
 | `F5` / `F9` | Salva / carica la Continua |
 | `F6` / `F7` | Salva / carica lo slot rapido `slot-1` |
 | `Spazio` | Mette in pausa la partita o la riprende; al centro compare «In pausa». I comandi dati in pausa (piazzare, smontare, vendere…) partono alla ripresa |
