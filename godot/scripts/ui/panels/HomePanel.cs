@@ -16,7 +16,8 @@ public partial class HomePanel : Control
     /// The survey of the test release (a Google Form), opened in the browser by the Home's «Questionario» button; empty
     /// hides the button.
     /// </summary>
-    private const string QuestionnaireUrl = "";
+    private const string QuestionnaireUrl =
+        "https://docs.google.com/forms/d/e/1FAIpQLSdkArHzTsyzqpFbjKD8VokZvBiHipfgIfg5P-_WxNAFXQ7wlg/viewform";
 
     private Button? _continuaBtn;
     private Button? _resumeBtn;
