@@ -92,6 +92,8 @@ Scarica l'ultima [Release](https://github.com/Juan0177/tIndustry/releases/latest
 | Windows | `tIndustry-win-x64.zip` | `tIndustry.exe` |
 | Linux | `tIndustry-linux-x64.zip` | `tIndustry.x86_64` |
 
+L'ultima è la **versione di prova [0.5.0-anteprima](https://github.com/Juan0177/tIndustry/releases/tag/v0.5.0-anteprima)**: dopo qualche partita compila il [questionario](https://docs.google.com/forms/d/e/1FAIpQLSdkArHzTsyzqpFbjKD8VokZvBiHipfgIfg5P-_WxNAFXQ7wlg/viewform) (pulsante **Questionario** nella Home, 5 minuti, senza account). Su Windows, se compare «Windows ha protetto il PC», scegli **Ulteriori informazioni** e poi **Esegui comunque**.
+
 ### Prima partita
 
 1. Dalla Home scegli **Continua**, **Campagna** o **Nuova partita**.
