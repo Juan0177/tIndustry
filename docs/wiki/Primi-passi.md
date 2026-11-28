@@ -17,6 +17,8 @@ Scarica l'ultima [Release](https://github.com/Juan0177/tIndustry/releases/latest
 | Windows (64 bit) | `tIndustry-win-x64.zip` | `tIndustry.exe` |
 | Linux (64 bit) | `tIndustry-linux-x64.zip` | `tIndustry.x86_64` |
 
+Su Windows, se compare «Windows ha protetto il PC», scegli **Ulteriori informazioni** e poi **Esegui comunque**: il gioco non è firmato.
+
 Il gioco parte a schermo intero alla risoluzione dello schermo. Al primo avvio la Scala UI si sceglie dall'altezza dello schermo (100% sotto i 1400 pixel, 150% sotto i 2000, 200% oltre); la cambi quando vuoi in [Impostazioni](Impostazioni-e-accessibilita).
 
 Dai sorgenti, su Windows, basta `.\play.ps1 -Utente` dalla radice del repository: installa quello che manca, compila e avvia il gioco (vedi [Compilare e avviare](Compilare-e-avviare)).
@@ -30,6 +32,7 @@ Dai sorgenti, su Windows, basta `.\play.ps1 -Utente` dalla radice del repository
 | **Nuova partita** | Partita libera su una mappa generata: scegli misura, seme e, se vuoi, solo giorno o solo notte |
 | **Gestione salvataggi** | Carica, elimina, duplica e salva con nome |
 | **Impostazioni** | Grafica, lingua, scala, colori |
+| **Questionario** | Apre nel browser il [questionario della versione di prova](https://docs.google.com/forms/d/e/1FAIpQLSdkArHzTsyzqpFbjKD8VokZvBiHipfgIfg5P-_WxNAFXQ7wlg/viewform): 5 minuti, senza account |
 | **Esci** | Chiede conferma e salva la Continua |
 
 Durante una partita Esc (con il cursore) riapre la Home con **Riprendi** al primo posto: la partita resta ferma finché non riprendi.

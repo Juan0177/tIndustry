@@ -4,7 +4,7 @@
 
 **Dal giacimento al mercato.** **tIndustry** è un gioco di logistica industriale come **Mindustry**, con un mercato che si muove come una borsa: estrai minerali, portali al CORE sui nastri, fondili in lastre e fili e vendili al momento giusto, quando il prezzo sale; con i guadagni sblocchi nuovi blocchi nella Ricerca.
 
-[Scarica l'ultima versione](https://github.com/Juan0177/tIndustry/releases/latest) · [Sito](https://juan0177.github.io/tIndustry/) · [Codice](https://github.com/Juan0177/tIndustry) · [Novità](https://github.com/Juan0177/tIndustry/blob/main/CHANGELOG.md)
+[Scarica l'ultima versione](https://github.com/Juan0177/tIndustry/releases/latest) · [Sito](https://juan0177.github.io/tIndustry/) · [Codice](https://github.com/Juan0177/tIndustry) · [Novità](https://github.com/Juan0177/tIndustry/blob/main/CHANGELOG.md) · [Questionario della versione di prova](https://docs.google.com/forms/d/e/1FAIpQLSdkArHzTsyzqpFbjKD8VokZvBiHipfgIfg5P-_WxNAFXQ7wlg/viewform)
 
 ## A che punto siamo
 
