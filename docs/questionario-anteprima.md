@@ -1,6 +1,6 @@
 # Questionario della versione di prova
 
-Domande per gli amici che provano la v0.5.0-anteprima. Il modulo si crea su [Google Moduli](https://forms.google.com) copiando le domande qui sotto, una per una, col tipo indicato fra parentesi. Il link del modulo va in `QuestionnaireUrl` (`godot/scripts/ui/panels/HomePanel.cs`): il pulsante **Questionario** della Home lo apre nel browser.
+Domande per gli amici che provano la v0.5.0-anteprima. Il modulo si crea da solo con lo script [`tools/questionario/crea_modulo.gs`](../tools/questionario/crea_modulo.gs): nuovo progetto su [script.google.com](https://script.google.com), si incolla lo script, si esegue `creaModulo` e si danno i permessi; il registro di esecuzione stampa il link per gli amici e quello per modificarlo. In alternativa si copiano a mano le domande qui sotto su [Google Moduli](https://forms.google.com), col tipo indicato fra parentesi. Se si cambia una domanda, si cambiano tutti e due. Il link del modulo va in `QuestionnaireUrl` (`godot/scripts/ui/panels/HomePanel.cs`): il pulsante **Questionario** della Home lo apre nel browser.
 
 Impostazioni del modulo: niente raccolta delle email, nessun accesso obbligatorio, una risposta per persona non obbligatoria (si può tornare a compilarlo dopo un'altra partita).
 
